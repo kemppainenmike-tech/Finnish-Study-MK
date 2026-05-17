@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Suomi Sanaharjoitus — Finnish Word Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1a0f;
+    --bg2: #142016;
+    --surface: #1c2e1e;
+    --surface2: #223624;
+    --border: #2d4a30;
+    --text: #e8f0e9;
+    --text-dim: #8aac8d;
+    --text-muted: #4a6b4d;
+    --accent: #5dbd6a;
+    --accent2: #3a9947;
+    --easy: #4caf7d;
+    --medium: #e8a838;
+    --hard: #e05252;
+    --easy-bg: rgba(76,175,125,0.12);
+    --medium-bg: rgba(232,168,56,0.12);
+    --hard-bg: rgba(224,82,82,0.12);
+    --card-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    overflow: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      radial-gradient(ellipse at 20% 20%, rgba(93,189,106,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(58,153,71,0.03) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* Header */
+  .header {
+    padding: 20px 0 12px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .header h1 {
+    font-size: 1.15rem;
+    font-weight: 300;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .header .flag {
+    font-size: 1.4rem;
+  }
+
+  .reset-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .reset-btn:hover {
+    color: var(--hard);
+    border-color: rgba(224,82,82,0.4);
+    background: rgba(224,82,82,0.08);
+  }
+
+  /* Confirm reset overlay */
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,26,15,0.88);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .confirm-overlay.active { display: flex; }
+
+  .confirm-overlay h3 {
+    font-size: 1.4rem;
+    font-weight: 300;
+    color: var(--text);
+  }
+
+  .confirm-overlay p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-family: 'DM Mono', monospace;
+    max-width: 300px;
+    line-height: 1.6;
+  }
+
+  .confirm-buttons {
+    display: flex;
+    gap: 12px;
+  }
+
+  .confirm-yes {
+    padding: 12px 28px;
+    background: var(--hard);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .confirm-yes:hover { filter: brightness(1.15); }
+
+  .confirm-no {
+    padding: 12px 28px;
+    background: var(--surface);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .confirm-no:hover { background: var(--surface2); }
+
+  /* Progress bar */
+  .progress-wrap {
+    flex-shrink: 0;
+    margin-bottom: 12px;
+  }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  .progress-info .round-badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 20px;
+    color: var(--accent);
+    font-size: 0.65rem;
+  }
+
+  .progress-bar {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Card container */
+  .card-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px 0;
+    min-height: 0;
+  }
+
+  /* Flash card */
+  .flashcard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px 36px;
+    box-shadow: var(--card-shadow);
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .flashcard::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.5;
+  }
+
+  .flashcard:active {
+    transform: scale(0.985);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+
+  .word-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .finnish-word {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .english-word {
+    font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--accent);
+    line-height: 1.4;
+    max-width: 90%;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .english-word.revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .tap-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    position: absolute;
+    bottom: 16px;
+    right: 20px;
+  }
+
+  /* Rating buttons */
+  .rating-section {
+    margin-top: 16px;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.3s ease 0.1s, transform 0.3s ease 0.1s;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+
+  .rating-section.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
+
+  .rating-label {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .rating-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  .rating-btn {
+    padding: 14px 8px;
+    border: 1px solid;
+    border-radius: 10px;
+    background: transparent;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .rating-btn .btn-icon {
+    font-size: 1.2rem;
+  }
+
+  .rating-btn.easy {
+    color: var(--easy);
+    border-color: rgba(76,175,125,0.3);
+    background: var(--easy-bg);
+  }
+
+  .rating-btn.medium {
+    color: var(--medium);
+    border-color: rgba(232,168,56,0.3);
+    background: var(--medium-bg);
+  }
+
+  .rating-btn.hard {
+    color: var(--hard);
+    border-color: rgba(224,82,82,0.3);
+    background: var(--hard-bg);
+  }
+
+  .rating-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+  }
+
+  .rating-btn:active {
+    transform: translateY(0) scale(0.96);
+  }
+
+  /* Stats strip */
+  .stats-strip {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    padding: 10px 0 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+  }
+
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+  }
+
+  .stat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .stat.easy .stat-dot { background: var(--easy); }
+  .stat.medium .stat-dot { background: var(--medium); }
+  .stat.hard .stat-dot { background: var(--hard); }
+
+  /* Round complete overlay */
+  .round-complete {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(13,26,15,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 24px;
+    text-align: center;
+    gap: 24px;
+  }
+
+  .round-complete.active {
+    display: flex;
+  }
+
+  .round-complete h2 {
+    font-size: 2rem;
+    font-weight: 300;
+    color: var(--accent);
+    letter-spacing: -0.01em;
+  }
+
+  .round-complete p {
+    color: var(--text-dim);
+    font-size: 1.1rem;
+    font-weight: 300;
+    max-width: 340px;
+    line-height: 1.6;
+  }
+
+  .round-summary {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+  }
+
+  .sum-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .sum-num { font-size: 1.5rem; color: var(--text); font-family: 'Crimson Pro', serif; }
+  .sum-num.easy { color: var(--easy); }
+  .sum-num.medium { color: var(--medium); }
+  .sum-num.hard { color: var(--hard); }
+  .sum-label { color: var(--text-muted); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; }
+
+  .continue-btn {
+    padding: 16px 40px;
+    background: var(--accent2);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s ease;
+    margin-top: 8px;
+  }
+
+  .continue-btn:hover {
+    background: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  /* Card flip animation */
+  @keyframes cardSlideIn {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .flashcard.animating {
+    animation: cardSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Inline score pills above card */
+  .score-pills {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .score-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    transition: all 0.25s ease;
+  }
+
+  .score-pill.easy {
+    color: var(--easy);
+    border-color: rgba(76,175,125,0.35);
+    background: var(--easy-bg);
+  }
+
+  .score-pill.medium {
+    color: var(--medium);
+    border-color: rgba(232,168,56,0.35);
+    background: var(--medium-bg);
+  }
+
+  .score-pill.hard {
+    color: var(--hard);
+    border-color: rgba(224,82,82,0.35);
+    background: var(--hard-bg);
+  }
+
+  .score-pill .pill-num {
+    font-size: 1rem;
+    font-family: 'Crimson Pro', serif;
+    font-weight: 600;
+    min-width: 1.2ch;
+    text-align: right;
+  }
+
+  .score-pill.bumped {
+    transform: scale(1.12);
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Mobile adjustments */
+  @media (max-height: 700px) {
+    .flashcard { min-height: 180px; padding: 28px 28px; }
+    .header { padding: 14px 0 8px; }
+    .stats-strip { padding: 8px 0 14px; }
+    .score-pills { margin-bottom: 8px; }
+  }
+
+  @media (max-width: 400px) {
+    .rating-btn { padding: 12px 4px; font-size: 0.9rem; }
+    .flashcard { padding: 32px 24px; }
+    .score-pill { padding: 5px 10px; font-size: 0.66rem; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>Sanaharjoitus</h1>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="sync-status" style="font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--text-muted);letter-spacing:0.06em;"></span>
+      <button class="reset-btn" onclick="confirmReset()">Reset</button>
+      <span class="flag">🇫🇮</span>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progress-text">0 / 0</span>
+      <span class="round-badge" id="round-badge">Round 1</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="score-pills">
+    <div class="score-pill easy" id="pill-easy">
+      <span class="pill-num" id="pill-easy-num">0</span>
+      <span>Easy</span>
+    </div>
+    <div class="score-pill medium" id="pill-medium">
+      <span class="pill-num" id="pill-medium-num">0</span>
+      <span>Medium</span>
+    </div>
+    <div class="score-pill hard" id="pill-hard">
+      <span class="pill-num" id="pill-hard-num">0</span>
+      <span>Hard</span>
+    </div>
+  </div>
+
+  <div class="card-area">
+    <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="Tap to reveal English translation">
+      <span class="word-label">Finnish</span>
+      <div class="finnish-word" id="finnish-word">—</div>
+      <div class="english-word" id="english-word"></div>
+      <span class="tap-hint" id="tap-hint">tap to reveal</span>
+    </div>
+  </div>
+
+  <div class="rating-section" id="rating-section">
+    <div class="rating-label">How difficult was this word?</div>
+    <div class="rating-buttons">
+      <button class="rating-btn easy" onclick="rate('easy')" aria-label="Easy">
+        <span class="btn-icon">😊</span>
+        <span>Easy</span>
+      </button>
+      <button class="rating-btn medium" onclick="rate('medium')" aria-label="Medium">
+        <span class="btn-icon">🤔</span>
+        <span>Medium</span>
+      </button>
+      <button class="rating-btn hard" onclick="rate('hard')" aria-label="Hard">
+        <span class="btn-icon">😤</span>
+        <span>Hard</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat easy"><div class="stat-dot"></div><span id="easy-count">0 easy</span></div>
+    <div class="stat medium"><div class="stat-dot"></div><span id="medium-count">0 medium</span></div>
+    <div class="stat hard"><div class="stat-dot"></div><span id="hard-count">0 hard</span></div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirm-overlay">
+  <h3>Reset all progress?</h3>
+  <p>This will clear your word ratings and start from Round 1.</p>
+  <div class="confirm-buttons">
+    <button class="confirm-no" onclick="cancelReset()">Cancel</button>
+    <button class="confirm-yes" onclick="doReset()">Reset</button>
+  </div>
+</div>
+
+<div class="round-complete" id="round-complete">
+  <h2 id="rc-title">Round Complete!</h2>
+  <p id="rc-desc"></p>
+  <div class="round-summary">
+    <div class="sum-item"><span class="sum-num easy" id="rc-easy">0</span><span class="sum-label">Easy</span></div>
+    <div class="sum-item"><span class="sum-num medium" id="rc-medium">0</span><span class="sum-label">Medium</span></div>
+    <div class="sum-item"><span class="sum-num hard" id="rc-hard">0</span><span class="sum-label">Hard</span></div>
+  </div>
+  <button class="continue-btn" id="continue-btn" onclick="startNextRound()">Continue →</button>
+</div>
+
+<script>
+const ALL_WORDS = [{"fi":"1. Aikakirja","en":"I Chronicles"},{"fi":"1. Kuningasten kirja","en":"I Kings"},{"fi":"1. Mooseksen kirja; Genesis","en":"Genesis"},{"fi":"1. Samuelin kirja","en":"I Samuel"},{"fi":"2. Aikakirja","en":"II Chronicles"},{"fi":"2. Kuningasten kirja","en":"II Kings"},{"fi":"2. Mooseksen kirja; Exodus","en":"Exodus"},{"fi":"2. Samuelin kirja","en":"II Samuel"},{"fi":"3. Mooseksen kirja; Leviticus","en":"Leviticus"},{"fi":"4. Mooseksen kirja; Numeri","en":"Numbers"},{"fi":"5. Mooseksen kirja; Deuteronomion","en":"Deuteronomy"},{"fi":"Aabel","en":"Abel"},{"fi":"Aabraham","en":"Abraham"},{"fi":"Aabrahamin helmassa","en":"in the bosom of Abraham"},{"fi":"aamuhartaus","en":"morning prayer service"},{"fi":"aamunkoitto; päivänkoitto","en":"dawn; sunrise; break of dawn"},{"fi":"aamurukous","en":"morning prayer"},{"fi":"aamurusko","en":"morning glow"},{"fi":"aamutähti; kointähti","en":"morning star"},{"fi":"aarre (kallein)","en":"treasure (most precious)"},{"fi":"Aasia","en":"Asia"},{"fi":"aatelismies","en":"nobleman"},{"fi":"Adam; Aatami","en":"Adam"},{"fi":"adventti","en":"advent"},{"fi":"ahdas portti (Matt. 7:13-14)","en":"narrow gate; strait gate"},{"fi":"ahdinko; hätä","en":"distress"},{"fi":"ahdistuksessa","en":"in distress"},{"fi":"ahdistunut","en":"distressed"},{"fi":"ahdistus","en":"distress; anxiety"},{"fi":"ahjo","en":"forge"},{"fi":"ahkera","en":"diligent"},{"fi":"ahkeroida","en":"endeavor"},{"fi":"ahmia; hotkaista; niellä","en":"devour; swallow"},{"fi":"ahne","en":"greedy; covetous"},{"fi":"ahneus","en":"greed; covetousness"},{"fi":"aikomus; aikeet","en":"intention"},{"fi":"ailahteleva; epävakaa; häilyvä","en":"unstable; wavering"},{"fi":"ailahteleva; huikenteleva; huikentelevainen; oikukas","en":"fickle; unstable"},{"fi":"aine (ulkoinen)","en":"substance"},{"fi":"ainoa poika","en":"only begotten son"},{"fi":"airut","en":"herald; messenger"},{"fi":"aisti","en":"sense"},{"fi":"aistilliset himot","en":"sensual lusts"},{"fi":"aistillisuus","en":"sensuality"},{"fi":"aita (väliaita; vaiheaita)","en":"fence; hedge"},{"fi":"aitta; vilja-aitta","en":"garner"},{"fi":"aivan uskovainen sydän","en":"truly believing heart"},{"fi":"ajaa pois; ajaa ulos; karkottaa; poistaa keskuudesta (1 Kor. 5:13)","en":"drive away; drive out; put away from among yourselves"},{"fi":"ajallinen","en":"temporal; timely"},{"fi":"ajallinen palvelus","en":"temporal service"},{"fi":"ajallinen; katoava; katoavainen","en":"passing; perishing; perishable; transient"},{"fi":"ajallisuus; katoavaisuus","en":"corruption; vanity; temporality"},{"fi":"ajan täyttyminen","en":"fulfillment of time"},{"fi":"ajan virta","en":"passing of time"},{"fi":"ajankohtainen","en":"current; topical"},{"fi":"ajanviete","en":"entertainment; leisure; recreation"},{"fi":"ajasta iäisyyteen","en":"from time into eternity"},{"fi":"ajatusmaailma; ajatuselämä","en":"thoughts and imaginations"},{"fi":"akanat; ruumenet","en":"chaff"},{"fi":"alakuloinen; allapäin","en":"blue; despondent; down; gloomy; glum; melancholy"},{"fi":"alamainen; käskyn alainen","en":"subordinate; under authority (Matt.8:9)"},{"fi":"alamaisuus; alennus; nöyryys","en":"humility; humbleness; lowliness"},{"fi":"alaspainettu","en":"down pressed"},{"fi":"alastomuus","en":"nakedness"},{"fi":"alennettu","en":"lowered"},{"fi":"alennuksen tie","en":"way of submission; road of humility"},{"fi":"alennus; nöyryytys","en":"abasement"},{"fi":"alennustila","en":"abasement"},{"fi":"alentaa itsensä; nöyrtyä","en":"humble oneself"},{"fi":"alentaa; nöyryyttää","en":"abase"},{"fi":"alentua; tulla alas","en":"condescend"},{"fi":"alentunut","en":"subjected; subdued"},{"fi":"alentuvaisuus","en":"condescension; lowliness"},{"fi":"alfa ja omega; a ja o","en":"Alpha and Omega"},{"fi":"alho","en":"dale"},{"fi":"alistaa itsensä; alistua","en":"submit oneself"},{"fi":"alistuva; alhainen (adj.)","en":"submissive; lowly"},{"fi":"alkaja (uskon)","en":"author (of faith)"},{"fi":"almut","en":"alms"},{"fi":"alttari","en":"altar"},{"fi":"alttarin sakramentti","en":"sacrament of the altar"},{"fi":"Amfipoli; Amphipoli","en":"Amphipolis"},{"fi":"ammentaa vettä autuuden lähteistä","en":"draw water from the wells of salvation"},{"fi":"Amoksen kirja (VT)","en":"book of Amos"},{"fi":"Amos","en":"Amos"},{"fi":"Andreas","en":"Andrew"},{"fi":"ane","en":"indulgence"},{"fi":"anekauppa","en":"selling of indulgences"},{"fi":"ankara rangaistus","en":"severe punishment"},{"fi":"ankara; kova","en":"austere; hard; severe"},{"fi":"anoa anteeksi; pyytää anteeksi (syntejä)","en":"ask forgiveness"},{"fi":"anoa; pyytää (armoa)","en":"ask; beg; implore (for grace)"},{"fi":"anoa; pyytää; rukoilla","en":"beg; beseech; implore; pray"},{"fi":"anoja; pyytäjä","en":"petitioner; beggar"},{"fi":"anomus; pyyntö","en":"petition; request"},{"fi":"anova","en":"supplicant"},{"fi":"ansa","en":"snare; trap; pitfall"},{"fi":"ansaita","en":"earn; gain; merit; win"},{"fi":"ansio","en":"merit"},{"fi":"ansion mukaan","en":"according to one's merits"},{"fi":"antaa alttiiksi (itsensä)","en":"consign (oneself)"},{"fi":"antaa anteeksi","en":"forgive"},{"fi":"antaa henkensä; kuolla","en":"give up one's life; lay down one's life; yield up the ghost"},{"fi":"antaa kasvua","en":"give increase"},{"fi":"antaa nöyryyttä","en":"give humility"},{"fi":"antaa oman ymmärryksensä kaatua","en":"allow one's own understanding to fall"},{"fi":"antaa; jakaa","en":"bestow; impart; deliver; grant"},{"fi":"antaa; lahjoittaa; suoda","en":"give; grant"},{"fi":"anteeksiantamaton","en":"unpardonable; unforgiving"},{"fi":"anteeksiantamus; anteeksianto","en":"forgiveness"},{"fi":"anteliaisuus","en":"generosity"},{"fi":"antelias","en":"generous"},{"fi":"Antiokia","en":"Antioch"},{"fi":"antoi ruumiinsa ja vuodatti verensä","en":"gave his body and shed his blood"},{"fi":"Apollonia","en":"Apollonia"},{"fi":"apostoli","en":"apostle"},{"fi":"apostoli Jaakob (Jaakobin kirje)","en":"apostle James (epistle of)"},{"fi":"Apostolien teot (Ap. t.)","en":"the Acts (of the Apostles)"},{"fi":"arka","en":"timid; sensitive; tender"},{"fi":"arkamielinen; pelokas","en":"timid; fearful"},{"fi":"arkinen","en":"everyday; ordinary"},{"fi":"arkinen elämä; arkielämä","en":"daily life; everyday life"},{"fi":"arkipäivä","en":"weekday"},{"fi":"arkkienkeli","en":"archangel"},{"fi":"arkkienkeli Miikael","en":"archangel Michael"},{"fi":"arkuus","en":"timidity; timidness"},{"fi":"armahdettu","en":"graced; pardoned"},{"fi":"armahtaa","en":"pardon; show mercy; have compassion"},{"fi":"Armahtaja","en":"Pardoner; Benefactor"},{"fi":"armeliaisuus; laupeus","en":"mercy"},{"fi":"armelias; laupias","en":"merciful"},{"fi":"armo","en":"mercy; grace"},{"fi":"armoistuin","en":"mercy seat; throne of grace"},{"fi":"armoitettu","en":"graced; highly favoured"},{"fi":"armolahja","en":"gift of grace"},{"fi":"armoliitto","en":"covenant of grace"},{"fi":"armollinen","en":"gracious; merciful"},{"fi":"armolupaukset (Jumalan)","en":"promises of grace of God"},{"fi":"armon aurinko laskee","en":"sun of grace sets"},{"fi":"armon muru","en":"morsel of grace"},{"fi":"armon pisarat","en":"drops of grace; drops of mercy"},{"fi":"armon taivas","en":"heaven of grace"},{"fi":"armon tunteminen","en":"feelings of grace; knowledge of grace"},{"fi":"armon valtakunta","en":"kingdom of grace"},{"fi":"armon varassa","en":"dependent on grace"},{"fi":"armon väline","en":"medium of grace"},{"fi":"armonaika","en":"time of grace"},{"fi":"armonaika päättyy kuolemassa","en":"time of grace ends in death"},{"fi":"armonjärjestys","en":"order of grace"},{"fi":"armonkerjäläinen","en":"beggar of grace"},{"fi":"armonmerkki","en":"sign of grace"},{"fi":"armonpenikka","en":"whelp of grace"},{"fi":"armonvaras","en":"thief of grace; grace thief"},{"fi":"armopalkka","en":"reward of grace"},{"fi":"armosta, mutta ei ansiosta","en":"by grace but not by merit"},{"fi":"armoton","en":"unmerciful, merciless"},{"fi":"armotyö","en":"work of grace"},{"fi":"armovalinta","en":"election by grace"},{"fi":"arpa; osa","en":"lot; fate"},{"fi":"arpoa","en":"draw lots"},{"fi":"arvokkuus (ihmiselämän)","en":"worth; value; dignity (of life)"},{"fi":"arvostettu","en":"respected; distinguished; valued; esteemed"},{"fi":"arvottomuus; kelvottomuus","en":"worthlessness; indignity; unworthiness"},{"fi":"ase","en":"arms; weapon"},{"fi":"aseistautua","en":"arm oneself"},{"fi":"asettaa (saarnaaja)","en":"appoint; ordain (a preacher)"},{"fi":"asettaa ehtoollinen","en":"institute communion"},{"fi":"asettaa valtaistuimelle","en":"enthrone"},{"fi":"asettua asumaan","en":"settle (to live somewhere)"},{"fi":"asettua ympärille; ympäröidä","en":"gather around"},{"fi":"asetussanat (ehtoollisen)","en":"words of institution (the communion)"},{"fi":"askelet; jalanjäljet","en":"footprints; footsteps"},{"fi":"astia","en":"vessel, cup"},{"fi":"astinlauta","en":"footstool"},{"fi":"astua taivaaseen; nousta taivaaseen","en":"ascend into heaven"},{"fi":"asua Herran huoneessa","en":"dwell in the Lord's house"},{"fi":"asuinsija","en":"dwelling place; abode"},{"fi":"asuva Pyhä Henki; asuvainen Pyhä Henki (vanh.)","en":"indwelling Holy Spirit; abiding Holy Spirit (or Ghost)"},{"fi":"Ateena","en":"Athens"},{"fi":"ateria","en":"repast; meal"},{"fi":"aulis; halukas; innokas","en":"eager; willing"},{"fi":"autio; lohduton; hylätty (paikka)","en":"desolate; deserted; forlorn; abandoned (place)"},{"fi":"autuaaksi tuleminen","en":"become saved"},{"fi":"autuaaksitekevä","en":"justifying"},{"fi":"autuaaksitekevä usko","en":"saving faith"},{"fi":"autuaallinen jälleennäkeminen taivaassa","en":"blessed reunion in heaven"},{"fi":"autuaallinen jälleennäkemisen toivo","en":"blessed hope of meeting again"},{"fi":"autuaallinen kanssakäyminen","en":"blessed fellowship"},{"fi":"autuaalliset tuntemiset","en":"blessed feelings"},{"fi":"autuas loppu; autuaallinen loppu","en":"blessed end (death)"},{"fi":"autuas; autuaallinen","en":"blessed; blissful"},{"fi":"autuuden kypärä; autuuden rautalakki","en":"helmet of salvation"},{"fi":"autuuden lähde","en":"fountain of salvation"},{"fi":"autuuden perusta","en":"foundation of salvation"},{"fi":"autuuden tie","en":"way of salvation; road of salvation"},{"fi":"autuuden tuntomerkit","en":"order of grace; beatitudes"},{"fi":"autuus","en":"salvation; blessedness; bliss"},{"fi":"avainten valta","en":"power of the keys"},{"fi":"avioelämä","en":"married life"},{"fi":"avioero","en":"divorce"},{"fi":"avioliitto","en":"marriage"},{"fi":"aviopuoliso","en":"spouse"},{"fi":"aviorikos","en":"adultery"},{"fi":"avoin; rehellinen; vilpitön","en":"candid; honest; open; sincere"},{"fi":"avoliitto","en":"common law marriage; open marriage"},{"fi":"avopuoliso","en":"commonlaw mate"},{"fi":"Baabel","en":"Babel"},{"fi":"Baabelin torni","en":"tower of Babel"},{"fi":"Babylon","en":"Babylon"},{"fi":"Barabbas","en":"Barabbas"},{"fi":"Bartolomeus","en":"Bartholomew"},{"fi":"Batseba","en":"Bathsheba"},{"fi":"Beelsebul","en":"Beelzebub"},{"fi":"Beerseba; BerSaba","en":"Beersheba"},{"fi":"Beetel; BetEl","en":"Bethel"},{"fi":"Beetlehem; BetLehem","en":"Bethlehem"},{"fi":"Benjamin","en":"Benjamin"},{"fi":"Betania","en":"Bethany"},{"fi":"Betlehem","en":"Bethlehem"},{"fi":"Betlehemin tähti","en":"star of Bethlehem"},{"fi":"Betsaida","en":"Bethsaida"},{"fi":"Bitynia","en":"Bithynia"},{"fi":"Daavid","en":"David"},{"fi":"Daavidin poika","en":"son of David"},{"fi":"Damasko; Damasku","en":"Damascus"},{"fi":"Daniel","en":"Daniel"},{"fi":"Danielin kirja (VT)","en":"book of Daniel"},{"fi":"demoni","en":"demon"},{"fi":"denari; denaari","en":"pence; penny"},{"fi":"diakoni","en":"deacon"},{"fi":"diakoniatyö","en":"social work of a church"},{"fi":"edeskäypä (Kaanaan häät)","en":"governor (of the feast)"},{"fi":"edesmenneet sukupolvet","en":"foregone generations; previous generations"},{"fi":"edesottamus; teko","en":"doing; deed"},{"fi":"edesvastaaja; puolustaja (1 Joh. 2:1)","en":"advocate"},{"fi":"Eeden","en":"Eden"},{"fi":"Eesau","en":"Esau"},{"fi":"Eeva","en":"Eva"},{"fi":"efesiläiset; efesolaiset; ephesiläiset (kirje efesiläisille, efesolaiskirje)","en":"Ephesians (epistle to)"},{"fi":"Efeso","en":"Ephesus"},{"fi":"ehdollinen synti (tahallinen synti)","en":"willful sin"},{"fi":"ehdoton","en":"unconditional; absolute"},{"fi":"ehostaa; meikata","en":"make up"},{"fi":"ehto (uskon)","en":"condition (of faith)"},{"fi":"ehtookellot","en":"evening bells"},{"fi":"ehtoollinen","en":"Lord's supper; communion"},{"fi":"ehtoollisaineet","en":"sacramental elements (bread and wine)"},{"fi":"ehtoollisen hetki; illallisaika","en":"supper-time"},{"fi":"ehtoollisessa tulemme osallisiksi Kristuksen ruumiista ja verestä","en":"in communion we become partakers of the body and blood of Christ"},{"fi":"ehtoollisleipä","en":"communion bread"},{"fi":"ehtoollispöytä","en":"communion table"},{"fi":"ehtoollisvieras","en":"communion guest"},{"fi":"ehtoollisviini","en":"communion wine"},{"fi":"ei totellut pilkkaa (Hebr.12:2)","en":"despised the shame (Hebr.12:2)"},{"fi":"Ei tule reikää tuntoon (PI-III: 31, 190)","en":"conscience is not penetrated (NP 7)"},{"fi":"eksyttää; johdattaa harhaan","en":"lead astray; mislead"},{"fi":"eksytys","en":"delusion"},{"fi":"eksyä oikealle puolelle","en":"stray to the right"},{"fi":"eksyä vasemmalle puolelle","en":"stray to the left"},{"fi":"elatus","en":"livelihood; support"},{"fi":"Eli, Eli, lamma sabaktani? (1776 käännös); Elohi, Elohi, lema sabaktani? (1992 käännös) (Mark.15:34)","en":"Eli, Eli, lama sabachthani (Mat.27:46); Eloi, Eloi, lama sabachthani (Mark 15:34)"},{"fi":"Elia","en":"Elijah"},{"fi":"elintasokilpailu","en":"living standard contest; ratrace"},{"fi":"Elisabet","en":"Elisabeth"},{"fi":"elo; sato (vilja)","en":"harvest"},{"fi":"Eloa on paljon, mutta työväkeä vähän","en":"harvest is great but the laborers are few"},{"fi":"Elon Herra","en":"Lord of the harvest"},{"fi":"elon päivät","en":"days of life"},{"fi":"elonleikkaaja; leikkaaja","en":"reaper (Amos 9:13)"},{"fi":"elopelto; elovainio; vainio","en":"field of harvest"},{"fi":"elämän koreus (1 Joh.2:16)","en":"pride of life (1 Jn 2:16)"},{"fi":"elämän kruunu","en":"crown of life"},{"fi":"elämän puu","en":"tree of life"},{"fi":"elämän vaikeudet","en":"trials of life"},{"fi":"elämän ylösnousemus (Joh 5:29)","en":"resurrection of life (John 5:29)"},{"fi":"elämäntehtävä","en":"life's work"},{"fi":"elättää","en":"support; earn a living"},{"fi":"elävä itsensä tunteminen","en":"living self-knowledge"},{"fi":"elävä kristillisyys","en":"living Christianity"},{"fi":"elävä tunteminen","en":"living knowledge"},{"fi":"elää Jumalan sanan mukaan","en":"live according to the word of God"},{"fi":"elää lihan jälkeen","en":"live according to the flesh; live after the flesh"},{"fi":"elää sanan mukaan","en":"live according to the word"},{"fi":"elää siveästi (Tit 2:12)","en":"live soberly (Tit 2:12)"},{"fi":"elää sopusoinnussa","en":"live in accord; to live in harmony"},{"fi":"Emmaus","en":"Emmaus"},{"fi":"enkeli","en":"angel"},{"fi":"enkeli Gabriel","en":"angel Gabriel"},{"fi":"enkelien joukko","en":"throng of angels; company of angels"},{"fi":"enkelien joukon tykö (Hebr 12:22)","en":"unto an innumerable company of angels"},{"fi":"enkelten seura","en":"company of angels"},{"fi":"ennalta valittu","en":"forechosen; elect"},{"fi":"ennaltamäärääminen; sallimus; predestinaatio","en":"predestination; providence"},{"fi":"enne; ennusmerkki; merkki","en":"omen; sign"},{"fi":"ennustaa","en":"foretell; prophesy; predict"},{"fi":"ennustus; profetia","en":"prophecy"},{"fi":"ennättävä armo; edeltävä armo","en":"preceeding grace"},{"fi":"ensimmäinen rukous (Isä meidän -rukouksessa)","en":"first petition (in Lord's Prayer)"},{"fi":"ensimmäinen tutkistelemus","en":"first consideration"},{"fi":"epistola; kirje","en":"epistle; letter"},{"fi":"epäileväinen","en":"doubting"},{"fi":"epäillä","en":"doubt"},{"fi":"epäilys","en":"doubt"},{"fi":"epäjumala","en":"idol; false god"},{"fi":"epäjumalalle uhrattu","en":"offered to idols"},{"fi":"epäjumalan kuva","en":"graven image; idol"},{"fi":"epäjumalan palvelija","en":"idolater"},{"fi":"epäjumalan palvelus","en":"idolatry"},{"fi":"epäjärjestys","en":"disorder; confusion"},{"fi":"epäonnistua","en":"fail"},{"fi":"epäonnistuminen","en":"failure"},{"fi":"epäpuhdas","en":"unclean; impure"},{"fi":"epäpuhtaus","en":"uncleanness"},{"fi":"epäpyhä","en":"unholy"},{"fi":"epärehellinen","en":"dishonest"},{"fi":"epäsopu; kiista","en":"strife; conflict"},{"fi":"epätoivo","en":"despair"},{"fi":"epätoivoinen; toivoton","en":"despairing; hopeless"},{"fi":"epätäydellinen; puuttuvainen; vajaa","en":"short of; lacking; imperfect"},{"fi":"epäusko","en":"unbelief"},{"fi":"epäuskon vanki","en":"prisoner of unbelief"},{"fi":"erehdys","en":"error; mistake"},{"fi":"erehtyä","en":"err; make a mistake"},{"fi":"erimielisyys; eripuraisuus; kiista; riita","en":"disagreement; discord; dissension; quarrel; quarreling; schism; dispute"},{"fi":"eripurainen","en":"discordant; quarrelsome"},{"fi":"eriseura","en":"heresy"},{"fi":"eriseurainen; lahkolainen","en":"heretic; dissentious"},{"fi":"eriseuran tuuli","en":"wind of heresy"},{"fi":"eritä; erota","en":"depart; separate"},{"fi":"ero; eroavaisuus","en":"difference"},{"fi":"eron hetki","en":"moment of parting"},{"fi":"erota seurakunnasta","en":"separate oneself from the congregation"},{"fi":"erota; ottaa avioero","en":"separate; divorce"},{"fi":"erottaa (asioita toisistaan)","en":"distinguish"},{"fi":"erottaa (joku jostakin)","en":"expel"},{"fi":"erottautua (jostakin)","en":"separate oneself; be distinguished"},{"fi":"erotus (asioiden)","en":"distinction"},{"fi":"esikoinen","en":"firstborn"},{"fi":"esikoislestadiolainen","en":"Firstborn Laestadian"},{"fi":"esikoislestadiolaisuus; esikoislestadiolaiset","en":"Firstborn lestadianism; Firstborn Lestadians; Old Apostolic Lutheran Church (USA)"},{"fi":"esikoisoikeus","en":"birthright"},{"fi":"esikoisten seurakunta","en":"firstborn congregation"},{"fi":"esikoisuus","en":"birthright; being firstborn"},{"fi":"esikuva","en":"example; ensample; rolemodel"},{"fi":"esimaku","en":"foretaste"},{"fi":"esinahka","en":"foreskin"},{"fi":"esipaimen","en":"archpriest; chief shepherd"},{"fi":"esirippu","en":"curtain; veil"},{"fi":"esirukoilija","en":"intercessor"},{"fi":"esirukous","en":"intercession; intercessory prayer"},{"fi":"esivalta","en":"authority"},{"fi":"Esran kirja (VT)","en":"book of Ezra"},{"fi":"este (uskon)","en":"excuse; obstacle; hindrance (of faith)"},{"fi":"Esterin kirja (VT)","en":"book of Esther"},{"fi":"estää (uskoa)","en":"prevent; hinder (faith)"},{"fi":"etikka","en":"vinegar"},{"fi":"etsikkoaika; etsikon aika","en":"time of visitation; period of visitation"},{"fi":"etsiä; hakea","en":"search; seek"},{"fi":"evankelista","en":"evangelist"},{"fi":"evankeliumi","en":"gospel"},{"fi":"eväs","en":"provision"},{"fi":"faarao","en":"Pharaoh"},{"fi":"faaraon hovi","en":"Pharaoh's court (servants)"},{"fi":"faaraon hoviherra","en":"Pharaoh's officer"},{"fi":"fanaatikko","en":"fanatic"},{"fi":"fanaattinen; yltiöpäinen","en":"fanatic"},{"fi":"fanaattisuus; hurmahenkisyys","en":"fanaticism"},{"fi":"farisealaisuus","en":"pharisaism"},{"fi":"fariseus","en":"pharisee"},{"fi":"Filadelfia; Philadelphia","en":"Philadelphia"},{"fi":"Filemon (kirje Filemonille)","en":"Philemon (epistle of Paul to)"},{"fi":"Filippi","en":"Philippi"},{"fi":"Filippiläiset (Filippiläiskirje, kirje Filippiläisille)","en":"Philippians (epistle to)"},{"fi":"Filippus","en":"Philip"},{"fi":"filistealainen","en":"Philistine"},{"fi":"Galatalaiset (Galatalaiskirje, kirje Galatalaisille)","en":"Galatians (epistle to)"},{"fi":"Galatia","en":"Galatia"},{"fi":"Galilea","en":"Galilee"},{"fi":"Galileanjärvi; Galileanmeri; Genesaretinjärvi; Genesaretinmeri; Tiberiaanmeri","en":"Lake Gennesaret; Sea of Galilee; Lake Tiberias (Luke 5:1)"},{"fi":"Gamaliel","en":"Gamaliel"},{"fi":"Gasa","en":"Gaza"},{"fi":"genealogia; sukutieto","en":"genealogy"},{"fi":"Getsemanen yrttitarha; Getsemanen puutarha","en":"Garden of Gethsemane"},{"fi":"Gideon","en":"Gideon"},{"fi":"Golgata","en":"Golgatha"},{"fi":"Goljat","en":"Goliath"},{"fi":"Gomorra","en":"Gomorrah"},{"fi":"Goosenin maa; Gosenin maa","en":"Land of Goshen"},{"fi":"Haagar","en":"Hagar"},{"fi":"haaksirikko elämässä","en":"shipwreck (in life)"},{"fi":"haaksirikko uskossa","en":"shipwreck (in faith)"},{"fi":"haava","en":"wound (n)"},{"fi":"haavoittaa","en":"wound (v)"},{"fi":"haavoittunut","en":"wounded"},{"fi":"Habakuk (Habakukin kirja, VT)","en":"Habakkuk (book of)"},{"fi":"Haggai (Haggain kirja, VT)","en":"Haggai (book of)"},{"fi":"hajaannus (seurakunnassa)","en":"division; heresy"},{"fi":"hajottaa (laumaa)","en":"scatter (the flock)"},{"fi":"hajuste","en":"scent; perfume"},{"fi":"hakata pois; hakata irti (jalka, puu)","en":"cut off (foot or branch); cut down (tree)"},{"fi":"hakomaja (Jes.1:8)","en":"lodge; log cabin; hut"},{"fi":"halkaista kahtia","en":"split in two"},{"fi":"halleluja","en":"hallelujah"},{"fi":"hallita maailmaa","en":"rule the world"},{"fi":"hallita; vallita","en":"govern; rule; reign"},{"fi":"hallitsija; päämies; valtias","en":"ruler"},{"fi":"hallitusmuoto (kristillisyyden)","en":"ministry"},{"fi":"halpa; arvoton","en":"cheap; worthless"},{"fi":"halu; himo; mieliteko (paha)","en":"desire; lust"},{"fi":"halu; mieli; mieliteko; tahto (hyvä)","en":"desire; will"},{"fi":"halvaantunut; halvattu","en":"palsied; sick of the palsy; paralyzed"},{"fi":"halveksia; halveksua; ylenkatsoa","en":"despise; scorn"},{"fi":"hamaan vereen asti; verille asti (Hepr. 12:4)","en":"unto blood (Hebr. 12:4)"},{"fi":"hammasten kiristys","en":"gnashing of teeth"},{"fi":"haparoida","en":"grope; fumble"},{"fi":"hapatus","en":"leaven"},{"fi":"happamaton leipä","en":"unleavened bread"},{"fi":"harha-askel","en":"misstep; false step"},{"fi":"harha; harhakuva; illuusio","en":"illusion; delusion; hallucination"},{"fi":"harhaluulo","en":"misconception; delusion"},{"fi":"harmi ja mielikarvaus","en":"vexation and bitterness of mind"},{"fi":"harras","en":"devoted; fervent; zealous; ardent"},{"fi":"hartaasti; hartain mielin","en":"earnestly; fervently"},{"fi":"hartaus","en":"devotion; zeal; fervency"},{"fi":"hartauskokous","en":"devotion meeting"},{"fi":"hartaustilaisuus; hartaushetki","en":"devotion session"},{"fi":"haudata","en":"bury"},{"fi":"haudatut Kristuksen kanssa kasteen kautta kuolemaan","en":"buried with Christ through baptism unto death"},{"fi":"hauras","en":"fragile; brittle; frail; delicate"},{"fi":"haureellinen; irstas; rietas; rivo; siveetön","en":"lascivious; lewd"},{"fi":"haureus; irstaisuus; irstaus; riettaus; rivous; siveettömyys","en":"fornication; lasciviousness; lewdness; obscenity; riotous living (Luke 15:13)"},{"fi":"hauta","en":"grave"},{"fi":"hautajaiset","en":"funeral; burial"},{"fi":"hautakammio","en":"crypt; tomb"},{"fi":"hautakivi","en":"gravestone"},{"fi":"hautakumpu","en":"burial mound"},{"fi":"hautaristi","en":"burial cross"},{"fi":"hautausmaa","en":"cemetery; grave yard"},{"fi":"hautausmenot","en":"funeral proceedings"},{"fi":"hautaustoimisto","en":"funeral home"},{"fi":"Hebrealaiset (Hebrealaiskirje, kirje Hebralaisille)","en":"Hebrews (letter to)"},{"fi":"hedelmällinen","en":"fruitful"},{"fi":"hedelmätön","en":"unfruitful; fruitless"},{"fi":"hedelmääkantava","en":"fruitbearing"},{"fi":"hedelmöittyminen; sikiäminen (Neitseestä s.)","en":"conception (Immaculate c.)"},{"fi":"hedelmöittyä; tulla raskaaksi; siitä","en":"be conceived"},{"fi":"hedelmöittäminen; siittäminen","en":"conception"},{"fi":"hedelmöittää; siittää","en":"conceive"},{"fi":"heidemanilaiset (USA)","en":"Heidemans (USA); Heideman church (USA)"},{"fi":"heikkomielinen","en":"fainthearted; feebleminded"},{"fi":"heikkous","en":"weakness"},{"fi":"heikkouskoinen","en":"of little faith; weak in faith"},{"fi":"heimo","en":"tribe"},{"fi":"heinä","en":"hay"},{"fi":"heinäsirkka","en":"locust; grasshopper"},{"fi":"heittäytyä","en":"throw oneself into; surrender"},{"fi":"heittää arpaa","en":"cast lots"},{"fi":"heittää helmiä sioille; heittää päärlyjä sikain eteen","en":"cast pearls before swine"},{"fi":"heittää kadotukseen","en":"cast into hell; cast into perdition"},{"fi":"heittää leijonien luolaan","en":"cast into the lion's den"},{"fi":"heittää pois; hylätä","en":"cast out"},{"fi":"heittää verkot","en":"cast the nets"},{"fi":"hekuma; himo","en":"lust; lust of the flesh"},{"fi":"helatorstai","en":"Ascension Day"},{"fi":"helisevä vaski (1 Kor. 13:1)","en":"sounding brass"},{"fi":"Helluntai","en":"Pentecost"},{"fi":"helluntailaiset","en":"Pentecostals"},{"fi":"hellä","en":"tender"},{"fi":"hellästi; lempeästi","en":"gently; tenderly"},{"fi":"helläsydäminen","en":"tender hearted"},{"fi":"helma; syli","en":"bosom; lap"},{"fi":"helmasynti","en":"bosom sin"},{"fi":"helmiportti","en":"pearly gates; pearly portal"},{"fi":"heltymätön; leppymätön; säälimätön","en":"relentless"},{"fi":"helvetin esikartano","en":"portals of hell"},{"fi":"helvetti","en":"hell"},{"fi":"hengellinen","en":"spiritual"},{"fi":"hengellinen laiskuus","en":"spiritual laziness; indolence"},{"fi":"hengellinen liike","en":"spiritual movement"},{"fi":"hengellinen pappeus","en":"spiritual priesthood"},{"fi":"hengellinen viha","en":"spiritual hatred"},{"fi":"hengellisesti kuollut","en":"spiritually dead"},{"fi":"hengellisesti köyhä (Matt. 5:3)","en":"poor in spirit"},{"fi":"hengellisesti sokea","en":"spiritually blind"},{"fi":"hengen ilmoittama","en":"spirit inspired; revealed by the spirit"},{"fi":"hengen ilmoitus","en":"revelation of the Spirit"},{"fi":"hengen johdatus","en":"guidance of the Spirit"},{"fi":"hengen miekka","en":"sword of spirit"},{"fi":"Hengen pantti","en":"earnest of the Spirit"},{"fi":"henkeen ja vereen asti","en":"unto life and blood"},{"fi":"henki","en":"spirit"},{"fi":"henkilöön katsomatta; muotoon katsomatta (1 Piet. 1:16)","en":"without respect of persons (1 Peter 1:16)"},{"fi":"henkimaailma","en":"spirit world"},{"fi":"henkinen","en":"mental"},{"fi":"herjaaja; rienaaja","en":"blasphemer"},{"fi":"herjaus; pilkanteko","en":"slander"},{"fi":"herkkä sydän","en":"tender heart"},{"fi":"Herodes","en":"Herod"},{"fi":"Herra","en":"Lord"},{"fi":"Herra koettelee sydämet","en":"Lord proves the hearts"},{"fi":"Herra Sebaot (sotajoukon Jumala)","en":"Lord Sabaoth; Lord of Hosts"},{"fi":"Herrain Herra","en":"Lord of lords"},{"fi":"Herran enkeli","en":"angel of the Lord"},{"fi":"Herran pelko; Jumalan pelko","en":"fear of God"},{"fi":"Herran pelto","en":"field of the Lord; Lord's field; field of God; God's field"},{"fi":"Herran pöytä","en":"Lord's table"},{"fi":"Herran sana","en":"word of the Lord"},{"fi":"Herran viinimäki; Herran viinitarha","en":"Lord's vineyard"},{"fi":"herraskristillisyys","en":"lordly christianity"},{"fi":"herännyt","en":"awakened"},{"fi":"herännäisyys; körttiläisyys","en":"The Awakening (a pietist movement in Finland)"},{"fi":"herättää","en":"wake up; awaken"},{"fi":"herättää kuolleista","en":"awaken from the dead"},{"fi":"herätysliike","en":"awakening movement; revival movement"},{"fi":"herätä","en":"awaken; wake up"},{"fi":"heräys; herätys; herääminen","en":"awakening"},{"fi":"Hesekielin kirja (VT)","en":"Ezekiel"},{"fi":"hiippakunta","en":"diocese"},{"fi":"hikoilla verta","en":"sweat blood"},{"fi":"hiljainen viikko; piinaviikko","en":"Holy Week"},{"fi":"hillitä itsensä","en":"contain (restrain) oneself"},{"fi":"himmeä; hämärä","en":"dim; hazy; obscure"},{"fi":"himo","en":"lust"},{"fi":"himoita","en":"lust; desire"},{"fi":"hirmuinen; kamala; kauhea; kauhistuttava","en":"abominable; dreadful; frightful; terrible"},{"fi":"hoitaa lampaita; kaitsea lampaita; paimentaa","en":"tend sheep; herd sheep"},{"fi":"holtittomasti","en":"recklessly"},{"fi":"Hoosean kirja (VT)","en":"book of Hosea"},{"fi":"hoosianna","en":"hosanna"},{"fi":"hopea","en":"silver"},{"fi":"hopearaha","en":"piece of silver"},{"fi":"horjua","en":"waver; to be unstable"},{"fi":"horjua puolelta toiselle","en":"waver from side to side"},{"fi":"horjuva","en":"uncertain; wavering"},{"fi":"houkutella","en":"entice; tempt; beguile"},{"fi":"houkutella (meitä pois Jumalan sanasta)","en":"entice (away from the word of God)"},{"fi":"houkutella ansaan","en":"lure (into a snare)"},{"fi":"houkutella harhauskoon","en":"beguile one into misbelief"},{"fi":"houkutteleva; viettelevä","en":"seductive; tempting"},{"fi":"hoviherra","en":"officer; captain; chamberlain"},{"fi":"huijata; petkuttaa","en":"cheat; swindle"},{"fi":"huikenteleva; kevytmielinen; paheellinen","en":"light-minded"},{"fi":"huilu","en":"flute; pipe"},{"fi":"hukkua","en":"drown; be drowned"},{"fi":"hukuttaa","en":"drown"},{"fi":"hullu; mieletön","en":"crazy; insane"},{"fi":"hulluinhuonelainen (kirja)","en":"Inmate of a Madhouse (book)"},{"fi":"hulluus","en":"insanity"},{"fi":"huntu","en":"veil"},{"fi":"huoata","en":"sigh (v)"},{"fi":"huoata Jumalan puoleen","en":"sigh unto God"},{"fi":"huokaus (rukous)","en":"sigh (n)"},{"fi":"huolenpito (isällinen)","en":"care (fatherly)"},{"fi":"huoli","en":"care; concern; worry; trouble"},{"fi":"huolimaton","en":"careless"},{"fi":"huolimattomuus","en":"carelessness"},{"fi":"huoltaja","en":"care-giver; guardian"},{"fi":"huomaavainen; palveleva","en":"thoughtful; obliging"},{"fi":"huoneenhaltija","en":"steward; governor; ruler; treasurer"},{"fi":"huono seura","en":"bad company"},{"fi":"huonot tuntemiset","en":"ill feelings; adverse feelings; bad feelings"},{"fi":"huora; portto","en":"harlot; whore"},{"fi":"huorimies","en":"whoremonger"},{"fi":"huorintekijä","en":"adulterer"},{"fi":"huorintekijöiden sukukunta; huoruuden sukukunta","en":"adulterous generation"},{"fi":"huorinteko; huoruus","en":"adultery"},{"fi":"hurmaantunut; lumoutunut","en":"enthralled; enchanted"},{"fi":"hurmata; lumota","en":"charm"},{"fi":"hurskas elämä","en":"devout life"},{"fi":"hurskas; jumalinen (ihminen)","en":"devout; godly; pious"},{"fi":"hurskastelija; tekopyhä; ulkokullattu","en":"hypocrite; sanctimonious person"},{"fi":"hurskaus; jumalisuus","en":"Godliness"},{"fi":"huutavan ääni korvessa","en":"voice of one crying in the wilderness"},{"fi":"huuto (usk. merk.)","en":"cry"},{"fi":"huveta; pienentyä; vähentyä","en":"decrease; diminish; dwindle"},{"fi":"huvi","en":"pleasure; fun"},{"fi":"huvitus","en":"amusement; entertainment"},{"fi":"hyljeksiä","en":"reject; spurn; ostracize"},{"fi":"hylätty (ihminen)","en":"forsaken (man)"},{"fi":"hylätä uskonsa","en":"abandon one's faith"},{"fi":"hylätä; jättää","en":"forsake; reject; abandon"},{"fi":"hyminä","en":"humming"},{"fi":"hyve; avu","en":"virtue"},{"fi":"hyveellinen","en":"virtuous"},{"fi":"hyvyys","en":"goodness"},{"fi":"hyväksyä","en":"accept"},{"fi":"hyvän- ja pahantiedon puu","en":"tree of the knowledge of good and evil"},{"fi":"hyvänhajuinen","en":"sweet smelling"},{"fi":"hyväntekijä","en":"benefactor"},{"fi":"hyvästellä","en":"say farewell"},{"fi":"hyvästijättö; jäähyväiset","en":"farewell"},{"fi":"hyvästijättöpuhe; hyvästijättösaarna","en":"farewell speech; farewell sermon"},{"fi":"hyökätä","en":"attack; assault; assail"},{"fi":"hyöty","en":"benefit; avail"},{"fi":"hädän päivänä","en":"time of need"},{"fi":"häijy; katala; paha; rietas","en":"evil; reprobate; vile; wicked"},{"fi":"häiritsijä","en":"disturber"},{"fi":"häiritä","en":"disturb"},{"fi":"hämmennys; hämminki; sekaannus","en":"confusion; disorder; perplexity"},{"fi":"hämmentää; hämätä","en":"confound"},{"fi":"hämmästyttää; ällistyttää","en":"astonish"},{"fi":"Hän kärsi ristiä","en":"He endured the cross (Heb 12:2)"},{"fi":"Hän otti orjan muodon (Fil 2:7)","en":"he took upon him the form of a servant (Phil 2:7)"},{"fi":"Hän sai käskyn Jumalalta.","en":"He received a command from God."},{"fi":"Hänelle soitetaan kuolinkelloja. (heti kuoleman jälkeen soitettavat kellot)","en":"his death bells are chiming"},{"fi":"hänen haavainsa kautta olemme parannetut (Jes 53:5)","en":"with His stripes we are healed (Isa. 53:5)"},{"fi":"hänen kärsimisensä osallisuus","en":"fellowship of His suffering"},{"fi":"hänen pitää vallitseman sinua (1 Moos. 3:16)","en":"he shall rule over thee"},{"fi":"Hänen sielunsa kelpasi Jumalalle.","en":"his soul was acceptable unto God"},{"fi":"häpeällinen","en":"shameful"},{"fi":"häpäistä; halventaa","en":"belittle; defame; insult; dishonor; desecrate (something holy); bring shame; profane (the name of God); violate (a temple)"},{"fi":"härkä; juhta","en":"beast of burden"},{"fi":"hävetä","en":"be ashamed"},{"fi":"hävittää; raivata tieltään","en":"destroy; demolish"},{"fi":"hävityksen kauhistus","en":"abomination of desolation (Matt 24:15)"},{"fi":"häväistys; häpeä","en":"shame; dishonour; disgrace"},{"fi":"häväistä Jumalan nimi","en":"profane the name of God"},{"fi":"häähuone; hääsali","en":"wedding chamber"},{"fi":"hääjuhla","en":"wedding feast"},{"fi":"hääpuku","en":"wedding garment"},{"fi":"häät","en":"wedding"},{"fi":"iankaikkinen; ikuinen; iäinen","en":"eternal; everlasting"},{"fi":"iankaikkisesti; iäti","en":"eternally; forever; forever and ever"},{"fi":"iankaikkiset asuinsijat; iäiset asuinsijat","en":"eternal dwellings"},{"fi":"iankaikkisuudessa syntynyt","en":"born in eternity"},{"fi":"ies","en":"yoke"},{"fi":"ihailla","en":"admire; adore"},{"fi":"ihana","en":"wonderful; delightful"},{"fi":"ihme; ihmeteko; tunnusteko","en":"wonder; miracle"},{"fi":"ihmeellinen","en":"remarkable; miraculous"},{"fi":"Ihmeelliset ovat Sinun tekosi","en":"marvellous are thy works (Ps 139:14)"},{"fi":"ihminen vanhurskautetaan uskosta","en":"man is justified by faith"},{"fi":"Ihmisen järki on peto, jolta pitää silmät puhkaista","en":"man's intellect is a beast which should have its eyes pierced"},{"fi":"ihmisen poika","en":"son of man"},{"fi":"ihmisen turmeltunut luonto","en":"corrupted nature of man"},{"fi":"ihmiskunta; ihmissuku","en":"mankind"},{"fi":"ihmislapsi","en":"man-child"},{"fi":"ihmissäännöt","en":"commandments of men (Matt 15:9)"},{"fi":"ihmisten kiitoksen takia","en":"for the praise of men"},{"fi":"ihokas; hame; vaippa (Raam. kieltä)","en":"coat"},{"fi":"Iisai","en":"Jesse"},{"fi":"Iisain juuri","en":"root of Jesse"},{"fi":"Iisak","en":"Isaac"},{"fi":"ikeenalaisen aasin varsa","en":"colt the foal of an ass (Matt 21:5)"},{"fi":"ikoni","en":"icon"},{"fi":"ikuisuus; iankaikkisuus","en":"eternity"},{"fi":"ikävä; kaipaus","en":"longing; yearning"},{"fi":"ikävöidä; kaivata","en":"long; yearn"},{"fi":"ilahduttaa","en":"delight; gladden; cheer (up)"},{"fi":"ilkeys","en":"wickedness; malice"},{"fi":"ilkeä; paha","en":"bad; evil; malicious; wicked"},{"fi":"ilkeämielinen","en":"evil-minded"},{"fi":"ilmaiseksi","en":"free; without money and cost"},{"fi":"ilman ehtoja; varauksetta","en":"unconditional; without reservation"},{"fi":"ilman pyyntöä","en":"unbidden"},{"fi":"ilmestys","en":"vision; revelation"},{"fi":"ilmestyskirja","en":"book of revelation"},{"fi":"ilmestyä","en":"appear"},{"fi":"ilmestyä unessa","en":"appear in a dream"},{"fi":"ilmoittaa","en":"reveal; inform"},{"fi":"ilmoittaa itsensä (Jumala ilmoittaa itsensä luonnossa)","en":"manifest oneself (God manifests himself in nature)"},{"fi":"ilmoitus; ilmestys","en":"revelation"},{"fi":"ilo","en":"gladness; joy"},{"fi":"ilo ja riemu","en":"joy and rejoicing"},{"fi":"iloinen","en":"joyous; happy"},{"fi":"iloita","en":"rejoice; be cheerful"},{"fi":"iloiten katsella häntä","en":"behold him with joy"},{"fi":"iloitkaa ja riemuitkaa","en":"rejoice and be exceeding glad"},{"fi":"ilosanoma","en":"glad tidings"},{"fi":"imettäjä","en":"nurse (n)"},{"fi":"imettää","en":"nurse (v)"},{"fi":"imeväinen; vauva","en":"suckling; baby"},{"fi":"inhimillinen järki","en":"human intellect; man's intellect"},{"fi":"inhota; kammota; kauhistua","en":"abhor"},{"fi":"inhottava","en":"abominable; detestable"},{"fi":"intohimo","en":"passion"},{"fi":"iskeä; lyödä; pistää (keihäällä)","en":"beat; hit; smite; strike"},{"fi":"Ismael","en":"Ishmael"},{"fi":"iso joukko; väkijoukko","en":"throng; host"},{"fi":"iso katekismus","en":"Large Catechism"},{"fi":"isota; olla nälkäinen","en":"hunger"},{"fi":"Israel","en":"Israel"},{"fi":"israelilainen (ihminen)","en":"Israelite"},{"fi":"israelin kansa","en":"Israeli people; people of Israel"},{"fi":"Israelin vanhimmat","en":"elders of Israel"},{"fi":"Isä meidän -rukous; Herran rukous","en":"Lord's Prayer"},{"fi":"isäin säännöt","en":"statutes of your fathers (Ezek 20:18)"},{"fi":"Isällänne on hyvä tahto antaa teille valtakunta","en":"it is your Father's good pleasure to give you the kingdom (Lk 12:32)"},{"fi":"Isän viha laantui","en":"Father's wrath subsided"},{"fi":"isänmaa","en":"fatherland; native land"},{"fi":"isäntä (kutsujen)","en":"host"},{"fi":"isäntäväki","en":"host family; host people"},{"fi":"itkeä ja parkua","en":"weep and wail"},{"fi":"itkeä ja valittaa","en":"weep and lament"},{"fi":"itkeä; parkua; valittaa","en":"wail; cry; weep; bewail"},{"fi":"itku","en":"weeping; crying"},{"fi":"itku ja hammasten kiristys; itku ja hampaiden kiristys","en":"weeping and gnashing of teeth (Mat. 8:12); wailing and gnashing of teeth (Mat 13:42)"},{"fi":"itsekkyys","en":"selfishness; egotism; egoism"},{"fi":"itsekäs","en":"selfish"},{"fi":"itsensä kidutus","en":"self torture"},{"fi":"itsensä tunteminen; itsetuntemus","en":"self knowledge"},{"fi":"itsensä uhraaminen","en":"sacrifice oneself"},{"fi":"itsensäkieltäminen","en":"self denial"},{"fi":"itsensäuhraava rakkaus","en":"self-sacrificing love; unselfish love"},{"fi":"Itämaan tietäjät","en":"Magi; wise men of the east"},{"fi":"itää; versoa; orastaa","en":"sprout; germinate"},{"fi":"iva","en":"mockery; irony (of fate); sneering"},{"fi":"Jaakob (Iisakin poika)","en":"Jacob (son of Isaac)"},{"fi":"jae (Raamatun)","en":"verse (of Bible)"},{"fi":"Jairus","en":"Jairus"},{"fi":"jakaa (kahtia); aiheuttaa hajaannus","en":"divide; split"},{"fi":"jakaa almuja","en":"give alms (Lk 12:33); do almsdeeds (Acts 9:36)"},{"fi":"jakaa ehtoollista; toimittaa ehtoollinen","en":"distribute communion; serve communion"},{"fi":"jakaa hänen vaatteensa","en":"part His garments (Mk 15:24); part His raiment (Lk 23:34)"},{"fi":"jakaa sakramentteja","en":"administer sacraments"},{"fi":"jaksaa uskoa","en":"be able to believe"},{"fi":"jalansija","en":"foothold"},{"fi":"jalkain juuressa","en":"at one's feet"},{"fi":"jalkavaimo","en":"concubine"},{"fi":"jalkojen pesu","en":"washing of feet"},{"fi":"jalo","en":"valiant; noble"},{"fi":"jalokivet; kalliit kivet","en":"precious stones; gems; jewels"},{"fi":"jalosukuinen","en":"of nobility"},{"fi":"janoinen; janoovainen","en":"thirsty; thirsty one"},{"fi":"janota","en":"thirst"},{"fi":"jatkuva rippi","en":"continuous confession"},{"fi":"jauhaa","en":"grind"},{"fi":"Jeesuksen nimeen pitää kaikki polvet heitänsä kumartaman (Fil 2:10)","en":"at the name of Jesus every knee should bow (Phil 2:10)"},{"fi":"Jeesuksen nimessä ja veressä","en":"in Jesus' name and blood"},{"fi":"Jeesuksen pyhässä nimessä","en":"in Jesus' holy name"},{"fi":"Jeesus","en":"Jesus"},{"fi":"Jeesus Nasaretilainen","en":"Jesus the Nazarene; Jesus of Nazareth"},{"fi":"Jeesus-lapsi","en":"baby Jesus"},{"fi":"Jehova","en":"Jehovah"},{"fi":"jehovantodistaja","en":"jehovah's witness"},{"fi":"Jeremia","en":"Jeremiah"},{"fi":"Jeremian kirja (VT)","en":"book of Jeremiah"},{"fi":"Jeriko","en":"Jericho"},{"fi":"Jerusalem","en":"Jerusalem"},{"fi":"Jesaja","en":"Isaiah"},{"fi":"Jesajan kirja (VT)","en":"book of Isaiah"},{"fi":"jesuiitta","en":"Jesuit"},{"fi":"Job","en":"Job"},{"fi":"Jobin kirja (VT)","en":"book of Job"},{"fi":"Joel","en":"Joel"},{"fi":"Joelin kirja (VT)","en":"book of Joel"},{"fi":"Johannes (Johanneksen evankeliumi, kirje, ilmestys)","en":"John (gospel of, epistle of, revelation of)"},{"fi":"Johannes Kastaja","en":"John the Baptist"},{"fi":"johdattaa kiusaukseen","en":"lead into temptation"},{"fi":"johdattaa oikealle tielle","en":"lead onto the right path"},{"fi":"johdattaa; johtaa","en":"lead; guide"},{"fi":"johdatus; opastus","en":"guidance"},{"fi":"joka itsensä alentaa, se ylennetään","en":"he that shall humble himself shall be exalted"},{"fi":"joka itsensä ylentää, se alennetaan","en":"whosoever shall exalt himself shall be abased"},{"fi":"jokapäiväinen katumus ja parannus","en":"everyday penitence and repentance"},{"fi":"jokapäiväinen leipä","en":"daily bread"},{"fi":"Jolla on korvat kuulla, se kuulkoon! (Luuk 8:8)","en":"He that hath ears to hear, let him hear (Luke 8:8)"},{"fi":"Joona","en":"Jonah"},{"fi":"Joonan kirja (VT)","en":"book of Jonah"},{"fi":"Joosef","en":"Joseph"},{"fi":"Joosua","en":"Joshua"},{"fi":"Joosuan kirja (VT)","en":"book of Joshua"},{"fi":"Jordan","en":"Jordan"},{"fi":"joukkotiedotusvälineet; media","en":"mass media; media"},{"fi":"joulu","en":"Christmas"},{"fi":"jouluaatto","en":"Christmas eve"},{"fi":"joulumieli","en":"christmas spirit"},{"fi":"joutilaisuus","en":"idleness"},{"fi":"joutua ansaan","en":"become ensnared"},{"fi":"joutua iankaikkiseen kadotukseen","en":"fall into eternal perdition"},{"fi":"joutua kadotukseen","en":"perish"},{"fi":"joutua vikaan","en":"fall into fault"},{"fi":"juhannus","en":"Saint John's day; St. John's day"},{"fi":"juhannusaatto","en":"Saint John's eve; day before St. John's day"},{"fi":"juhla","en":"celebration; festival"},{"fi":"juhlajoukko","en":"festive throng"},{"fi":"juhlallinen; juhlava","en":"festive; ceremonious; solemn"},{"fi":"juhlallisuus; juhlavuus","en":"festivity; solemnity"},{"fi":"juhlapuku","en":"ceremonial garment"},{"fi":"juhlia","en":"celebrate"},{"fi":"julistaa","en":"proclaim; declare"},{"fi":"julistaa evankeliumia","en":"preach the gospel"},{"fi":"julistaa Herran kuolemaa","en":"proclaim the death of our Lord"},{"fi":"julistaa joku pannaan","en":"excommunicate; pronounce the ban on somebody"},{"fi":"julistaa kuninkaaksi","en":"announce a king"},{"fi":"julistaa syntien anteeksiantamusta","en":"preach the forgiveness of sins"},{"fi":"julistus","en":"proclamation"},{"fi":"julkea","en":"arrogant; disrespectful"},{"fi":"julkinen","en":"open; public"},{"fi":"julkinen rippi; julkirippi","en":"public confession"},{"fi":"julkisynti","en":"open sin; public sin"},{"fi":"julma; verenhimoinen","en":"blood-thirsty; cruel; ferocious; fierce; grim"},{"fi":"julmasti; raivoisasti","en":"ferociously; fiercely"},{"fi":"Jumala","en":"God"},{"fi":"Jumala antaa kasvun","en":"God gives the increase"},{"fi":"Jumala ei anna pilkata itseään; Jumala ei salli pilkata itseään","en":"God will not be mocked"},{"fi":"Jumala ei tee sirppihallaa (leikkaa vain kypsää viljaa)","en":"God does not harvest premature kernels"},{"fi":"Jumala on tarkka kunniastaan","en":"God is particular about his honor"},{"fi":"Jumala on turvamme","en":"God is our refuge"},{"fi":"Jumala ottaa kastetun yhteyteensä","en":"God takes a baptized one into unity with him"},{"fi":"Jumala vaikuttaa tahdon ja toimituksen (Fil.2:13)","en":"For it is God which worketh in you both to will and to do (Phil 2:13)"},{"fi":"Jumala vetää luokseen","en":"God draws near"},{"fi":"Jumalaa pelkäävä","en":"God-fearing"},{"fi":"Jumalaa pilkkaava","en":"blasphemous"},{"fi":"jumalallinen; taivaallinen","en":"divine"},{"fi":"Jumalamme on kuluttavainen tuli (Hepr 12:29)","en":"our God is a consuming fire (Heb. 12:29)"},{"fi":"Jumalan ankaruus","en":"God's austerity"},{"fi":"Jumalan hyvä ja armollinen tahto","en":"good and merciful will of God"},{"fi":"Jumalan hyvä, otollinen ja täydellinen tahto (Room 12:2)","en":"good, and acceptable, and perfect, will of God (Rom 12:2)"},{"fi":"Jumalan Karitsa","en":"Lamb of God"},{"fi":"Jumalan kiitokseksi ja kunniaksi","en":"for the praise and glory of God"},{"fi":"Jumalan kuva","en":"image of God"},{"fi":"Jumalan lapsi","en":"child of God"},{"fi":"Jumalan lasten syyttäjä","en":"accuser of God's children"},{"fi":"Jumalan lepytetyt kasvot","en":"pacified face of God"},{"fi":"Jumalan muodossa","en":"in the form of God"},{"fi":"Jumalan omaisuuskansa","en":"God's peculiar people"},{"fi":"Jumalan puolesta","en":"in God's behalf"},{"fi":"Jumalan rangaistus","en":"God's punishment"},{"fi":"Jumalan rauhaa","en":"God's peace (farewell)"},{"fi":"Jumalan salaisuuksien huoneenhaltija","en":"steward of the mysteries of God (1 Cor. 4:1)"},{"fi":"Jumalan sana","en":"word of God"},{"fi":"Jumalan sana ei palaa tyhjänä","en":"word of God shall not return void (Isa 55:11)"},{"fi":"Jumalan sana riisuu meitä","en":"word of God strips us bare"},{"fi":"Jumalan sinetti (Ilm. 9:4)","en":"seal of God (Rev. 9:4)"},{"fi":"Jumalan sota-aseet; Jumalan sotavarustus","en":"armor of God (Eph 6:11)"},{"fi":"Jumalan tahdon mukaan","en":"according to God's will"},{"fi":"Jumalan tahdon vastainen","en":"against God's will"},{"fi":"Jumalan tervettä; Jumalan terve","en":"God's peace (greeting)"},{"fi":"Jumalan valtakunta","en":"kingdom of God"},{"fi":"Jumalan valtakunta ei tule näkyvällä tavalla (Luuk.17:20)","en":"kingdom of God cometh not with observation (Lk.17:20)"},{"fi":"Jumalan viha","en":"God's wrath"},{"fi":"Jumalan äiti","en":"mother of God"},{"fi":"Jumalani, Jumalani, miksi minut hylkäsit?","en":"My God, my God, why hast thou forsaken me? (Matt 27:46)"},{"fi":"jumalankieltäjä; ateisti","en":"atheist"},{"fi":"jumalankieltäminen; ateismi","en":"atheism"},{"fi":"jumalanpalvelus","en":"church service; worship; church"},{"fi":"jumalanpilkka; rienaus","en":"blasphemy"},{"fi":"jumalaton","en":"ungodly"},{"fi":"jumalattomuus","en":"ungodliness"},{"fi":"jumaloida; palvoa","en":"adore; worship"},{"fi":"jumaluus","en":"godhood; divinity"},{"fi":"juoda pohjaan asti","en":"drink to the last drop"},{"fi":"juomanlaskija","en":"cupbearer (Neh 1:11)"},{"fi":"juopa; kuilu","en":"gulf; chasm"},{"fi":"juoppo","en":"drunkard"},{"fi":"juoppous","en":"drunkenness; alcoholism"},{"fi":"juopunut","en":"intoxicated; drunk"},{"fi":"juoru","en":"gossip"},{"fi":"juoruta","en":"gossip"},{"fi":"juottovasikka; syötetty vasikka","en":"fattened calf"},{"fi":"Juuda","en":"Judah"},{"fi":"Juudas (Juudaan kirje)","en":"Jude (epistle of)"},{"fi":"Juudas Iskariot","en":"Judas Iscariot"},{"fi":"juurtua","en":"take root; become rooted"},{"fi":"juurtunut; juurrutettu","en":"rooted"},{"fi":"juutalainen (adj.)","en":"Jewish"},{"fi":"juutalainen (ihminen)","en":"Jew"},{"fi":"juutalaiset uskonveljet (kristityt)","en":"Jewish brethren (christians)"},{"fi":"juutalaisuus","en":"jewry"},{"fi":"jyvä","en":"corn; seed; grain; kernel"},{"fi":"jälkeläinen","en":"descendant"},{"fi":"jälleennäkeminen","en":"reunion"},{"fi":"järisemätön","en":"unshakable"},{"fi":"järiseväiset (Hepr.12:27)","en":"those things that are shaken"},{"fi":"järisyttää maata","en":"shake the earth"},{"fi":"järjestys","en":"order"},{"fi":"järki","en":"intellect"},{"fi":"järkkymätön","en":"steadfast; unwavering"},{"fi":"järkkymätön; luja","en":"firm; steadfast"},{"fi":"jäsenet","en":"members"},{"fi":"jäädä kesken; jäädä keskeneräiseksi","en":"be left unfinished"},{"fi":"Kaanaan häät","en":"Wedding of Canaan"},{"fi":"Kaanaan maa","en":"land of Canaan"},{"fi":"kadehtia","en":"envy"},{"fi":"kadonnut lammas","en":"lost sheep"},{"fi":"kadonnut penninki","en":"lost pence"},{"fi":"kadotettu","en":"lost; condemned"},{"fi":"kadottava","en":"destructive; damnable"},{"fi":"kadotus","en":"destruction; damnation; perdition; abyss"},{"fi":"kadut ja kujat","en":"streets and lanes"},{"fi":"kahden kesken","en":"in private; between you and him"},{"fi":"kahden penningin voimalla","en":"with the power of the two pence"},{"fi":"kahdenkeskeinen; luottamuksellinen","en":"private; confidential"},{"fi":"kahleet","en":"irons; chains; bonds (kuv.)"},{"fi":"kahlehdittu; kahlittu","en":"in bonds; in chains; in fetters"},{"fi":"kahlita","en":"shackle; fetter"},{"fi":"Kaifas","en":"Caiaphas"},{"fi":"kaikille luoduille","en":"to all created"},{"fi":"kaikkein korkein evankeliumi","en":"highest gospel"},{"fi":"kaikkein pyhin","en":"holiest of holies"},{"fi":"kaikkialla läsnä oleva","en":"omnipresent"},{"fi":"kaikkitietävä","en":"allknowing"},{"fi":"kaikkivaltias","en":"almighty"},{"fi":"Kaikkivaltias Jumala","en":"Almighty God"},{"fi":"kaikua; kuulua","en":"echo; sound"},{"fi":"Kain","en":"Cain"},{"fi":"kaita elämän tie","en":"life's narrow way; narrow road of life"},{"fi":"kaita tie","en":"narrow way; narrow road"},{"fi":"kaivaa","en":"dig"},{"fi":"kaivata","en":"yearn; long for; miss"},{"fi":"kaivo","en":"well"},{"fi":"kaksikymmentä; tiu","en":"twenty; score"},{"fi":"kaksimielinen (huoramainen puhe)","en":"dirty; dirty minded; filthy"},{"fi":"kaksiteräinen","en":"two-edged"},{"fi":"kaksiteräinen miekka","en":"two-edged sword"},{"fi":"kaksoismoraali","en":"dual morality"},{"fi":"kalastaja (ihmisten)","en":"fisher (of men)"},{"fi":"kalliissa ja viattomassa sovintoveressä","en":"in the precious and innocent blood of reconciliation"},{"fi":"kalliissa ulosvuotaneessa sovintoveressä","en":"in the precious, outshed blood of reconciliation"},{"fi":"kalliisti lunastetut sielut","en":"preciously redeemed souls"},{"fi":"kalliisti ostettu lauma","en":"preciously redeemed flock"},{"fi":"kallio","en":"rock"},{"fi":"kallisarvoinen","en":"precious"},{"fi":"kallistaa päänsä (Joh 19:30)","en":"incline; lean; bow one's head"},{"fi":"kanaemo","en":"mother hen"},{"fi":"kangas","en":"cloth; material"},{"fi":"kangaspuut","en":"loom"},{"fi":"kankea kieli","en":"stiff tongue"},{"fi":"kannattaa kilvoitella","en":"it is worth it to strive; worth striving"},{"fi":"kannattaa; olla jonkin arvoinen","en":"be worthwhile; be worth; pay off"},{"fi":"kannustaa, rohkaista","en":"encourage; urge one on"},{"fi":"kansa","en":"people; nation"},{"fi":"kansallisuus","en":"nationality"},{"fi":"kansan kiihottaminen; kansan yllyttäminen (kapinaan)","en":"sedition"},{"fi":"kansanhäiritsijä; kansankiihottaja","en":"disturber of the people"},{"fi":"kansanjoukko; väenpaljous; väkijoukko","en":"multitude; crowd"},{"fi":"kansanvanhimmat","en":"elders of the people"},{"fi":"kanssakäyminen","en":"fellowship"},{"fi":"kanssapalvelija","en":"fellow servant"},{"fi":"kanssaperillinen","en":"joint-heir"},{"fi":"kantaa hedelmää","en":"bear fruit; bring forth fruit"},{"fi":"kantaa lähimmäistensä heikkouksia","en":"bear one another's weaknesses"},{"fi":"kantele","en":"harp; kantele; Finnish zither"},{"fi":"kanteleet pajuissa (Ps. 137:2)","en":"harps upon the willows (Ps. 137:2)"},{"fi":"kapakka","en":"bar; saloon"},{"fi":"kapakoitsija","en":"bar keeper"},{"fi":"kapalo (luk 2:12)","en":"swaddling clothes"},{"fi":"Kapernaum","en":"Capernaum"},{"fi":"kapina","en":"revolt; rebellion"},{"fi":"kapinoida","en":"rebel; revolt"},{"fi":"Kappadokia","en":"Cappadocia"},{"fi":"kappalainen","en":"chaplain"},{"fi":"kappeli","en":"chapel"},{"fi":"kappeli; siunauskappeli","en":"funeral chapel"},{"fi":"kappeliseurakunta","en":"dependent parish; chapel parish"},{"fi":"karismaattinen","en":"charismatic"},{"fi":"karismaattisuus; karismaattiset herätysliikkeet","en":"charisma; charismatic revival movements"},{"fi":"Karitsa","en":"Lamb"},{"fi":"Karitsan häät","en":"wedding of the lamb"},{"fi":"Karitsan veressä","en":"in the blood of the lamb"},{"fi":"karja","en":"cattle"},{"fi":"karkea synti","en":"coarse sin; vulgar sin"},{"fi":"karkotettu","en":"exiled"},{"fi":"karkottaa","en":"exile; drive away; deport"},{"fi":"karkottaa paratiisista","en":"drive out from paradise; expel from paradise"},{"fi":"karsia (oksia)","en":"trim; prune"},{"fi":"karsimakirves","en":"pruning axe"},{"fi":"karttaa pahaa","en":"avoid evil; eschew evil; shun the wrong"},{"fi":"karvas juuri (Hepr 12:15)","en":"bitter root; root of bitterness"},{"fi":"kastaa","en":"baptize"},{"fi":"kastaa uudelleen","en":"baptize anew"},{"fi":"kastaja","en":"baptist"},{"fi":"kaste (kosteus)","en":"dew"},{"fi":"kaste (sakramentti)","en":"baptism (sacrament)"},{"fi":"kasteen armoliitto","en":"covenant of grace of baptism"},{"fi":"kasteen sakramentti","en":"sacrament of baptism"},{"fi":"kastejuhla; ristiäiset","en":"baptism; christening"},{"fi":"kastettu","en":"baptized"},{"fi":"kastettu pala","en":"dipped sop"},{"fi":"kastevesi","en":"baptismal water"},{"fi":"kasvaa armossa ja Herran tuntemisessa (2 Piet. 3:18)","en":"grow in grace and in the knowledge of our Lord"},{"fi":"kasvaa uskossa","en":"increase in faith"},{"fi":"kasvaa uuden ihmisen puolesta; kasvaa uutena ihmisenä","en":"increase according to the new man"},{"fi":"kasvattaa (eläimiä)","en":"raise (animals)"},{"fi":"kasvattaa (ihmistä)","en":"cultivate"},{"fi":"kasvattaa (lapsia)","en":"raise; bring up (children)"},{"fi":"kasvattaa (viljaa)","en":"raise (crops)"},{"fi":"kasvattaja; kurittaja; koulumestari; opettaja; oppimestari (Gal 3:24-25)","en":"schoolmaster"},{"fi":"kasvatus; kotikasvatus","en":"upbringing; raising"},{"fi":"kasvoista kasvoihin","en":"face to face"},{"fi":"kasvot (Jumalan)","en":"face; countenance (of God)"},{"fi":"kateellinen","en":"envious"},{"fi":"katekismus","en":"catechism"},{"fi":"kateus","en":"envy; jealousy"},{"fi":"katkaista; rikkoa sääriluut (Joh. 19:32)","en":"break the legs (John 19:32)"},{"fi":"katkelma; ote (Raamatusta)","en":"excerpt (from Bible)"},{"fi":"katkera; karvas; kitkerä","en":"bitter"},{"fi":"katkeruus","en":"bitterness"},{"fi":"katoamaton","en":"unperishable"},{"fi":"katoavaisuuden maa","en":"land of mortality"},{"fi":"katolilainen","en":"Catholic"},{"fi":"Katseemme on kiinnitetty kuoleman virran toiselle puolelle.","en":"Our eyes are fastened onto the other side of the river of death."},{"fi":"katsella; katsoa; luoda katseensa","en":"behold; look upon"},{"fi":"Katso ihmistä! (Joh.19:5)","en":"Behold, the man!"},{"fi":"Katso Jumalan Karitsa, joka pois ottaa maailman synnin.","en":"Behold the Lamb of God, which takes away the sin of the world."},{"fi":"Katso, heidän edessään seisoi Herran enkeli. (Ap.t. 23:7)","en":"Behold, before them stood the angel of the Lord."},{"fi":"Katso, minä seison ovella ja kolkutan.","en":"Behold, I stand at the door and knock."},{"fi":"katsominen","en":"beholding"},{"fi":"katua","en":"repent; regret"},{"fi":"katua syntejään","en":"be penitent over one's sins; repent of one's sins"},{"fi":"katua; pahoitella","en":"be sorry; be apologetic"},{"fi":"katumaton","en":"impenitent"},{"fi":"katumattomuus","en":"impenitence"},{"fi":"katumus","en":"penitence"},{"fi":"katuva syntinen","en":"penitent sinner"},{"fi":"katuva; katuvainen","en":"penitent; repentant"},{"fi":"kauhistus","en":"abomination; horror"},{"fi":"kauhu","en":"horror; terror"},{"fi":"kaukainen maakunta (Luuk 15:13); maakunta","en":"far country (Luke 15:13); province; land"},{"fi":"kaunistaa","en":"beautify"},{"fi":"kaunistus","en":"adornment; beautification"},{"fi":"kauppias; kauppamies","en":"merchant"},{"fi":"kavahtaa; varoa; välttää (koiria, poisleikkaamista) (Fil. 3:2)","en":"beware (of dogs, of the concision)"},{"fi":"kavala","en":"sly; cunning; deceitful"},{"fi":"kavallus","en":"betrayal"},{"fi":"kavaltaa; pettää","en":"deceive; betray"},{"fi":"kavaluudella","en":"with guile; with deceitfulness"},{"fi":"kavaluus","en":"guile; deceitfulness"},{"fi":"Kefas","en":"Cephas"},{"fi":"kehdosta hautaan","en":"from the cradle to the grave"},{"fi":"keho; ruumis (elävä)","en":"body"},{"fi":"kehottaa (tekemään)","en":"admonish; exhort; urge"},{"fi":"kehotus (tekemään)","en":"admonition; exhortation"},{"fi":"kehrätä (lankaa)","en":"spin (yarn)"},{"fi":"keidas","en":"oasis"},{"fi":"keihäs","en":"spear; javelin"},{"fi":"keisari","en":"emperor; caesar; sultan (of Turkey)"},{"fi":"keksintö","en":"invention"},{"fi":"kellotorni","en":"belltower; belfry"},{"fi":"kelvata","en":"be good enough; be valid; suffice"},{"fi":"kelvollinen ehtoollisvieras","en":"worthy communion guest"},{"fi":"kelvoton ehtoollisvieras","en":"unworthy communion guest"},{"fi":"kelvoton; arvoton","en":"unworthy; worthless"},{"fi":"kelvottomuus","en":"unworthiness"},{"fi":"kerettiläinen; harhaoppinen","en":"heretic"},{"fi":"kerettiläisyys; harhaoppisuus","en":"heresy"},{"fi":"kerjäläinen","en":"beggar"},{"fi":"kerjätä","en":"beg"},{"fi":"kerskata; ylpeillä (jstkn)","en":"boast (of)"},{"fi":"kerskaus","en":"boasting"},{"fi":"kerubi","en":"cherubim"},{"fi":"kerätä kolehtia","en":"take up a collection"},{"fi":"Kesarea","en":"Caesarea"},{"fi":"keskeneräinen","en":"unfinished"},{"fi":"keskeyttää raskaus","en":"abort (pregnancy)"},{"fi":"kestävyys; sitkeys","en":"endurance; resilience"},{"fi":"kestää","en":"endure; withstand; persevere"},{"fi":"kestää kiusauksia","en":"stand in temptations"},{"fi":"kestää; kärsiä; sietää; suvaita (jotakuta)","en":"bear; forbear (Col 3:13)"},{"fi":"kesäpääskyset ja talvitiaiset","en":"summer swallows and winter titmice"},{"fi":"kevytmielisyys","en":"light-mindedness"},{"fi":"kiduttaa","en":"torture"},{"fi":"kielet vaikenevat (1 Kor. 13:8)","en":"tongues become silent; tongues shall cease (1 Cor:13:8)"},{"fi":"kielilläpuhuminen","en":"speaking in tongues"},{"fi":"kielletty hedelmä","en":"forbidden fruit"},{"fi":"kieltensekoitus","en":"confounding of tongues"},{"fi":"kielto","en":"denial; refusal; prohibition"},{"fi":"kieltäymys","en":"denial; abstinence"},{"fi":"kieltäytyä","en":"refuse"},{"fi":"kieltää (ei sallia)","en":"forbid; prohibit; prevent (not allow)"},{"fi":"kieltää (ei tunnustaa)","en":"deny (not admit)"},{"fi":"kieltää (tuntevansa Jeesuksen)","en":"deny (knowing Jeesus)"},{"fi":"kieltää itsensä","en":"deny oneself; abstain from"},{"fi":"kihlasormus","en":"engagement ring"},{"fi":"kihlata","en":"engage; betroth"},{"fi":"kihlaus","en":"betrothal; engagement"},{"fi":"kiihdyttää; vihastuttaa","en":"anger; rile; irritate"},{"fi":"kiihko","en":"fanaticism; zeal"},{"fi":"kiihkoilija; hihhuli","en":"zealot; holy roller"},{"fi":"kiihottaa; yllyttää (kansaa)","en":"agitate; stir up (people)"},{"fi":"kiila","en":"wedge"},{"fi":"kiinni maailmassa","en":"attached to the world"},{"fi":"kiinnittää huomio","en":"draw attention to"},{"fi":"kiinnittää katseemme","en":"fix our gaze"},{"fi":"kiintymys; mieltymys","en":"affection"},{"fi":"kiirastorstai","en":"Maundy Thursday; Holy Thursday"},{"fi":"kiirastuli","en":"purgatory"},{"fi":"kiitetty olkoon Herra; kiitos olkoon Herran","en":"thanks be to the Lord"},{"fi":"kiitollinen","en":"grateful; thankful"},{"fi":"kiitos ja kunnia","en":"praise and honor"},{"fi":"kiitos ja ylistys","en":"thanks and praise"},{"fi":"kiitos Taivaanisälle; kiitos Jumalalle","en":"thanks to God"},{"fi":"kiitos; kiittäminen","en":"thanksgiving"},{"fi":"kiitospäivä","en":"thanksgiving day"},{"fi":"kiitosrukous","en":"thanksgiving prayer"},{"fi":"kiitosuhri","en":"thanks offering"},{"fi":"kiittäkää ja ylistäkää","en":"give thanks and praise"},{"fi":"kiittämätön","en":"unthankful; ungrateful"},{"fi":"kiittävä seurakunta","en":"thanking congregation"},{"fi":"kiittää","en":"thank; praise"},{"fi":"kiivailija (Simon Kiivailija)","en":"zealot (Simon Zelotes, Lk 6:15)"},{"fi":"kiivas","en":"zealous; passionate"},{"fi":"kiivaus","en":"zeal; fervor; passion"},{"fi":"kilisevä kulkunen (1 Kor. 13:1)","en":"tinkling cymbal (1 Cor 13:1)"},{"fi":"kiljuva jalopeura; kiljuva leijona","en":"roaring lion"},{"fi":"kilpailla","en":"compete"},{"fi":"kilpi","en":"shield"},{"fi":"kilvoitella; kamppailla; ponnistella; pyrkiä","en":"strive; endeavor; struggle"},{"fi":"kilvoittelija","en":"striver"},{"fi":"kilvoitus; kilvoittelu","en":"strife; striving"},{"fi":"kinkeri","en":"examination; reading examination; schooling; session"},{"fi":"kipinä (uskon kipinä)","en":"spark (spark of faith)"},{"fi":"kirjain kuolettaa, mutta Henki tekee eläväksi","en":"letter killeth but the spirit giveth life (2 Cor 3:6)"},{"fi":"kirjanoppinut","en":"scribe"},{"fi":"kirjoitukset","en":"scripture"},{"fi":"kirkastaa (Jumala, Jeesus)","en":"glorify (God, Jesus)"},{"fi":"kirkastaa kasvonsa","en":"make one's face shine (upon)"},{"fi":"kirkastaa; selittää (Jumalan sanaa)","en":"expound; explain"},{"fi":"kirkastaa; valaista; ylösvalaista","en":"brighten; enlighten"},{"fi":"kirkastettu ruumis","en":"transfigured body"},{"fi":"kirkastua; muuttaa muotoa","en":"transfigure"},{"fi":"kirkastuksen vuori","en":"mount of transfiguration"},{"fi":"kirkastuminen (Kristuksen)","en":"transfiguration"},{"fi":"kirkastussunnuntai","en":"transfiguration Sunday"},{"fi":"kirkkaus; kunnia; loisto","en":"glory; brightness"},{"fi":"kirkko","en":"church"},{"fi":"kirkkoherra","en":"vicar; parson"},{"fi":"kirkkokansa","en":"churchgoers; worshippers"},{"fi":"kirkkokäsikirja","en":"church service book"},{"fi":"kirkkolaki","en":"canon law; church law (of christ)"},{"fi":"kirkkomaa","en":"graveyard; churchyard; cemetery"},{"fi":"kirkkoslaavi (kieli)","en":"Church Slavonic (language)"},{"fi":"kirkkovuosi","en":"canonical year; church year"},{"fi":"kirkollinen toimitus","en":"church service"},{"fi":"kirkolliskokous","en":"synod; Church Assembly"},{"fi":"kirkon palvelija","en":"church servant"},{"fi":"kirkon vihkiminen","en":"dedication; consecration (of a church)"},{"fi":"kirkonkello","en":"church bell"},{"fi":"kirkonkellojen soitto","en":"chiming of church bells"},{"fi":"kirkonkirja","en":"parish register"},{"fi":"kirosana","en":"curse word"},{"fi":"kirota (toivottaa pahaa)","en":"curse (wish evil)"},{"fi":"kirota; julistaa pannaan","en":"curse; excommunicate"},{"fi":"kirota; kiroilla; käyttää kirosanoja","en":"curse; swear"},{"fi":"kirottu","en":"accursed; cursed"},{"fi":"kirous","en":"curse"},{"fi":"kirveen terä","en":"blade of an axe"},{"fi":"kiskuri; riistäjä","en":"extortioner"},{"fi":"kitkeä (rikkaruohoja)","en":"weed (the garden)"},{"fi":"kitsaus","en":"miserliness; stinginess"},{"fi":"kiukkuinen","en":"angry; cross; annoyed; furious"},{"fi":"kiusaaja","en":"tempter"},{"fi":"kiusata; koetella; vaivata","en":"tempt; trouble; afflict"},{"fi":"kiusattu","en":"tempted"},{"fi":"kiusaus","en":"temptation"},{"fi":"kivenheitto; kivenheiton päässä","en":"stone's throw (away)"},{"fi":"kivistö (Matt. 13:5)","en":"stony ground"},{"fi":"kivitaulu","en":"stone tablets"},{"fi":"koetella itseään","en":"examine oneself"},{"fi":"koetella; tutkia (kokeilla)","en":"prove; examine; try; test"},{"fi":"koettelemus","en":"trial; tribulation"},{"fi":"kohtalo","en":"fate; destiny; lot"},{"fi":"kohtuullinen; maltillinen; pidättyväinen","en":"moderate; temperate; continent"},{"fi":"kohtuus; maltti; pidättyväisyys","en":"moderation; temperance; continence"},{"fi":"koi ja ruoste raiskaa; koi syö ja ruoste raiskaa","en":"moth and rust corrupt"},{"fi":"koiran penikka; penikka","en":"young dog"},{"fi":"koiran virka","en":"dog's office"},{"fi":"kokea","en":"experience"},{"fi":"kokematon","en":"inexperienced"},{"fi":"kokemus","en":"experience"},{"fi":"kokous; kanssapuhe","en":"gathering; meeting"},{"fi":"kolehti","en":"collection; offertory"},{"fi":"kolehtihaavi","en":"offertory bag; collection bag"},{"fi":"kolmiyhteinen","en":"triune"},{"fi":"kolmiyhteinen Jumala","en":"triune God"},{"fi":"kolmiyhteys; kolminaisuus","en":"trinity"},{"fi":"Kolossa","en":"Colosse"},{"fi":"kolossalaiset (kolossalaiskirje, kirje kolossalaisille)","en":"Colossians (epistle to)"},{"fi":"kompastella","en":"stumble; falter"},{"fi":"kompastua; kaatua; langeta","en":"fall; stumble; trip"},{"fi":"kompastuskivi","en":"stumbling block"},{"fi":"konfirmaatio","en":"confirmation"},{"fi":"koreilla; prameilla","en":"show off; be ostentatious"},{"fi":"koreus","en":"finery"},{"fi":"Korintti","en":"Corinth"},{"fi":"korinttolaiset (korinttolaiskirje, kirje korinttolaisille)","en":"Corinthians (epistle to)"},{"fi":"koristeltu","en":"adorned; decorated"},{"fi":"korjata itsensä","en":"correct oneself"},{"fi":"korjata jälkiään","en":"correct one's pathways; straighten one's pathways"},{"fi":"korjata viljaa; leikata eloa; niittää","en":"reap the harvest"},{"fi":"korpi; erämaa","en":"wilderness"},{"fi":"korppi","en":"raven"},{"fi":"korsi","en":"straw"},{"fi":"korskea; ylimielinen; kopea","en":"haughty; proud"},{"fi":"kortinlyönti; kortinpeluu","en":"playing card"},{"fi":"kortteeri; majapaikka; yöpaikka; yösija","en":"lodging; lodging place; overnight accommodation"},{"fi":"koskemattomuus","en":"inviolability; immunity; integrity"},{"fi":"kostaa","en":"avenge; execute vengeance; recompense;repay (evil)"},{"fi":"kosteus; märkyys","en":"moisture; dampness; wetness"},{"fi":"kosto","en":"vengeance"},{"fi":"kostonhimoinen","en":"vengeful"},{"fi":"kostuttaa; kastella","en":"moisten; water"},{"fi":"koti ja kontu","en":"hearth and home"},{"fi":"kotihartaus","en":"home devotional service"},{"fi":"kotimaa","en":"homeland"},{"fi":"kovakorvainen","en":"stubborn; disobedient"},{"fi":"kristallinkirkas elämän veden virta","en":"crystal clear river of life"},{"fi":"kristikunta","en":"christendom"},{"fi":"kristillinen mieli","en":"Christian mind"},{"fi":"kristillismielinen; kristillinen (ihminen)","en":"Christian minded"},{"fi":"kristillisyyden laveudessa","en":"in the breadth of Christianity"},{"fi":"kristillisyys","en":"Christianity"},{"fi":"Kristillisyys ei kulje henkipallona.","en":"Christianity needs material support also."},{"fi":"kristinoppi; Kristuksen oppi","en":"doctrine of Christ"},{"fi":"kristitty","en":"Christian"},{"fi":"Kristuksen kanssaperilliset (Room. 8:17)","en":"joint-heirs with Christ (Rom 8:17)"},{"fi":"Kristuksen kirje","en":"letter of Christ"},{"fi":"Kristuksen lahjan mitta (Ef. 4:7)","en":"measure of the gift of Christ"},{"fi":"Kristuksen pyhässä nimessä","en":"in the holy name of Christ"},{"fi":"Kristuksen rakkaus","en":"love of Christ"},{"fi":"Kristuksen toinen tuleminen","en":"second coming of Christ"},{"fi":"Kristuksen täydellinen lain täyttäminen","en":"Christs perfect fulfillment of the law"},{"fi":"Kristuksen täydellisen varren mitan jälkeen (Ef.4:13)","en":"unto the measure of the stature of the fulness of Christ"},{"fi":"Kristuksen täydellisyys","en":"fullness of Christ"},{"fi":"Kristus","en":"Christ"},{"fi":"Kristus on minulle elämä ja kuolema on minulle voitto (Fil. 1:21)","en":"For to me to live is Christ, and to die is gain. (Phil 1:21)"},{"fi":"kruunata; nostaa valtaistuimelle","en":"crown; enthrone"},{"fi":"kruunu","en":"crown"},{"fi":"kuihtunut; kuivettunut","en":"withered; wizen"},{"fi":"Kuinka ihanat ovat sinun asuinsijasi, Herra Sebaot!","en":"how goodly are thy tabernacles (Numbers 24:5); how amiable are thy tabernacles, O Lord of hosts (Ps 84:1)"},{"fi":"kuitata","en":"receipt; give receipt; settle; acknowledge"},{"fi":"kuitti","en":"receipt"},{"fi":"kuivettunut","en":"dried; dried up"},{"fi":"kukistaa; voittaa","en":"defeat; overcome"},{"fi":"kukoistaa","en":"bloom; flourish"},{"fi":"kulmakivi","en":"corner stone"},{"fi":"kulta","en":"gold"},{"fi":"kultainen aika","en":"golden era"},{"fi":"kuluttava tuli","en":"consuming fire"},{"fi":"kumartaa; kumartua","en":"bow; bow down; stoop"},{"fi":"kumartua kasvoilleen Herran eteen; heittäytyä kasvoilleen; langeta kasvoilleen","en":"fall prostrate (face down) before the Lord"},{"fi":"kumartuminen; kunnioittaminen","en":"worship"},{"fi":"kummi","en":"godparent"},{"fi":"kummilapsi; kummipoika; kummityttö","en":"godchild; godson; goddaughter"},{"fi":"kun Jumalan sanaa opetetaan puhtaasti ja totuudessa","en":"when God's word is taught in purity and truth"},{"fi":"Kun sana yhdistyy aineeseen, syntyy sakramentti","en":"when the Word is combined with substance it becomes a sacrament"},{"fi":"kuningassuku","en":"royalty"},{"fi":"kuninkaallinen pappeus","en":"royal priesthood"},{"fi":"kunnes kuolema heidät erottaa","en":"until death does them part"},{"fi":"kunnia (Jumalan)","en":"glory; honor(USA); honour(Brit,CAN)"},{"fi":"kunnia (turha)","en":"honor (false)"},{"fi":"kunniallinen","en":"honorable; honourable; respectable; reputable"},{"fi":"kunnian kruunu","en":"crown of glory"},{"fi":"kunnian rietas","en":"devil of honor"},{"fi":"kunnian taivas","en":"heaven of glory"},{"fi":"kunnian valtakunta","en":"kingdom of glory"},{"fi":"kunnianarvoisa","en":"venerable"},{"fi":"kunnianhimo","en":"ambition"},{"fi":"kunnianhimoinen","en":"ambitious"},{"fi":"kunnioitettava; arvostettu","en":"respectable; respected"},{"fi":"kunnioittaa","en":"honor; honour; respect; esteem; give reverence"},{"fi":"kunnioitus","en":"honor; honour; reverence; veneration"},{"fi":"kunnollinen; sopiva; säädyllinen","en":"decent"},{"fi":"kuolema","en":"death"},{"fi":"kuoleman varjon maa (Jes. 9:2)","en":"land of the shadow of death"},{"fi":"kuolemanpelko","en":"fear of death"},{"fi":"kuolemantuskat","en":"death throes"},{"fi":"kuolematon","en":"immortal"},{"fi":"kuolemattomuus","en":"immortality"},{"fi":"kuolettaa","en":"mortify"},{"fi":"kuolevainen","en":"mortal"},{"fi":"kuolinkellot; sielunkellot","en":"death knells; death bells"},{"fi":"kuolla jonkun puolesta; kuolla jonkun sijasta","en":"die for someone"},{"fi":"kuolleen tomumaja; ruumis","en":"deceased's abode of clay; body"},{"fi":"kuolleiden ylösnousemus (viim.tuomiolla)","en":"resurrection of the dead"},{"fi":"kuolleista nouseminen; ylösnousemus","en":"resurrection"},{"fi":"kuolleista noussut; ylösnoussut","en":"resurrected; risen"},{"fi":"kuollut","en":"dead"},{"fi":"Kuollut meri","en":"Dead Sea"},{"fi":"kuollut usko","en":"dead faith"},{"fi":"kuollut usko peruukissa (Postilla I-III:151); kuollut usko pääkallossa (Postilla I-II:172)","en":"dead faith in the skull (3rd Postilla: 39)"},{"fi":"kuorma; taakka","en":"burden"},{"fi":"kuorman ies","en":"yoke of his burden"},{"fi":"kuparikolikko; kuusinainen","en":"farthing"},{"fi":"kuriton","en":"unruly"},{"fi":"kuritta kasvaa","en":"grow up without chastisement"},{"fi":"kurittaa","en":"chastise; discipline; chasten"},{"fi":"kuritus","en":"chastening; chastisement"},{"fi":"kurja ja onneton","en":"miserable and unfortunate"},{"fi":"kurja; köyhä","en":"poor; wretched"},{"fi":"kurjuus; surkeus; viheliäisyys","en":"wretchedness"},{"fi":"kurssi; suunta","en":"course; direction"},{"fi":"kutsu (Jumalan)","en":"calling (God's)"},{"fi":"kutsua; huutaa","en":"call; cry"},{"fi":"kutsumus","en":"calling; vocation"},{"fi":"kutsutut","en":"called ones (many are called but few are chosen)"},{"fi":"kuuliainen kuolemaan saakka","en":"obedient unto death"},{"fi":"kuuliainen; tottelevainen","en":"obedient"},{"fi":"kuuliaisuudessa","en":"in obedience"},{"fi":"kuuliaisuus; tottelevaisuus","en":"obedience"},{"fi":"kuulutus; tiedotus","en":"announcement"},{"fi":"kuuro","en":"deaf"},{"fi":"kuuromykkä; kuuro ja mykkä","en":"deaf and dumb"},{"fi":"kuvakseen; kuvaksensa","en":"in one's image"},{"fi":"kuvata; merkitä","en":"signify"},{"fi":"kylmyys (tunne)","en":"coldness (feeling of)"},{"fi":"kylväjä","en":"sower"},{"fi":"kylvää","en":"sow; plant"},{"fi":"kymmenen käskyä","en":"ten commandments"},{"fi":"kynttilä","en":"candle"},{"fi":"kynttilän sydän","en":"candle wick"},{"fi":"kynttilänjalka","en":"candlestick"},{"fi":"kynttilänpäivä (Jeesuksen temppeliin tuomisen juhla)","en":"Candlemas"},{"fi":"kyntää; aurata","en":"plow"},{"fi":"Kypro; Kypri","en":"Cyprus"},{"fi":"kyyhkynen","en":"dove"},{"fi":"kyykäärmeen sikiö","en":"seed of the serpent"},{"fi":"kyynelin","en":"with tears"},{"fi":"kyynelten laakso","en":"valley of tears"},{"fi":"kyynelten vuo","en":"shedding of tears"},{"fi":"kyynärä","en":"cubit"},{"fi":"kämmenen leveys","en":"handbreadth"},{"fi":"kärsimykset","en":"tribulations; sufferings"},{"fi":"kärsimättömyys","en":"impatience"},{"fi":"kärsimätön","en":"impatient"},{"fi":"kärsivällinen","en":"patient; longsuffering"},{"fi":"kärsivällisyys","en":"patience"},{"fi":"kärsiä","en":"suffer"},{"fi":"kärsiä Hänen nimensä tähden","en":"suffer for His name's sake"},{"fi":"kärsiä marttyyrikuolema","en":"suffer martyrdom; suffer a martyr's death"},{"fi":"kärsiä pilkkaa","en":"suffer blasphemy; suffer shame; suffer mockery; suffer scorn"},{"fi":"kärsiä tappio","en":"be defeated; suffer defeat; suffer a loss"},{"fi":"käsittämätön","en":"incomprehensible"},{"fi":"käsittää elävä usko","en":"comprehend living faith"},{"fi":"käsittää usko omalle kohdalleen","en":"comprehend faith for oneself"},{"fi":"käsittää; oivaltaa; ymmärtää","en":"comprehend; perceive; understand"},{"fi":"käskeä","en":"command; order"},{"fi":"käsky","en":"commandment; command; order"},{"fi":"käskystä","en":"on command"},{"fi":"kätketty Kristuksessa","en":"hidden in Christ"},{"fi":"kätkeä sydämeen","en":"preserve in one's heart"},{"fi":"kätkeä; salata","en":"conceal; hide"},{"fi":"kätten päälle paneminen","en":"laying on of hands; putting on of hands"},{"fi":"kävellä veden päällä","en":"walk on the water"},{"fi":"käydä ehtoollisella","en":"go to communion"},{"fi":"käydä pitkäkseen aivan pääskysen pesän alle; nukkua pääskysen pesän alla","en":"lay down under a swallow's nest"},{"fi":"käyttää (pyhiä) sakramentteja","en":"use sacraments"},{"fi":"käyttää matkasauvaa; käyttää vaellussauvaa (pyytää anteeksi)","en":"use the travelling staff (ask forgiveness)"},{"fi":"käytös; käyttäytyminen","en":"conduct"},{"fi":"käännynnäinen","en":"convert; proselyte"},{"fi":"käännyttää","en":"convert"},{"fi":"kääntymys","en":"conversion"},{"fi":"kääntymätön","en":"unconverted"},{"fi":"kääntyä","en":"convert; become converted"},{"fi":"kääntyä kristinuskoon","en":"convert to Christianity"},{"fi":"käärme","en":"serpent"},{"fi":"käärme petti minut","en":"serpent beguiled me"},{"fi":"köyhyys","en":"poverty"},{"fi":"köyhä; vaivainen","en":"poor; impoverished; destitute; pauper (n)"},{"fi":"laantua; väistyä","en":"subside"},{"fi":"lahja","en":"gift; present"},{"fi":"lahjakas","en":"gifted; talented"},{"fi":"lahjattomuus","en":"lack of gifts (usk.)"},{"fi":"lahjavanhurskaus","en":"justification by grace"},{"fi":"lahjoittaa; uhrata","en":"donate; sacrifice"},{"fi":"lahko","en":"sect"},{"fi":"laidun","en":"pasture"},{"fi":"laiminlyönti","en":"neglect; negligence"},{"fi":"lain kautta","en":"through the law"},{"fi":"lain kirous","en":"curse of the law"},{"fi":"lain loppu","en":"end of the law"},{"fi":"lain summa","en":"sum of the law"},{"fi":"lain taulut","en":"tables of the law"},{"fi":"lain täyttäjä","en":"fulfiller of the law"},{"fi":"lain vasara","en":"hammer of the law"},{"fi":"lainoppinut","en":"lawyer"},{"fi":"laite","en":"device; apparatus"},{"fi":"laki","en":"law"},{"fi":"laki ja liitto","en":"law and covenant"},{"fi":"laki ja oikeus","en":"law and justice"},{"fi":"laki leikkaa, evankeliumi parantaa","en":"law wounds, gospel heals"},{"fi":"lammas","en":"sheep"},{"fi":"lammashuone; lammastarha","en":"sheepfold"},{"fi":"lamppu (10 neitseen vertauksessa)","en":"lamp"},{"fi":"langennut ihminen","en":"fallen man"},{"fi":"langeta (syntiin; kiusaukseen)","en":"fall (into sin or temptation)"},{"fi":"langeta jonkun kaulaan","en":"fall on someone's neck"},{"fi":"lanka; rihma","en":"thread"},{"fi":"lankeemus","en":"fall (into sin)"},{"fi":"lannistettu","en":"discouraged"},{"fi":"Laodikea","en":"Laodicea"},{"fi":"lapseksi ottaminen (Room 8:23)","en":"adoption"},{"fi":"lapsen oikeus","en":"child's right; heritage right; right of heritage"},{"fi":"lapsenmielisesti","en":"with a childlike mind"},{"fi":"lapsikaste","en":"child baptism"},{"fi":"lapsuuden viattomuus","en":"innocence of childhood"},{"fi":"Lasarus","en":"Lazarus"},{"fi":"laskea lukua; tehdä tili","en":"take account of"},{"fi":"laskeutua tuonelaan","en":"descend into hell"},{"fi":"laskiainen","en":"Shrovetide"},{"fi":"laskiaissunnuntai","en":"Shrove Sunday"},{"fi":"lastu","en":"chip; splinter"},{"fi":"lauma (joukko)","en":"flock"},{"fi":"Laupias Samarialainen","en":"Merciful Samaritan"},{"fi":"Leevi","en":"Levi"},{"fi":"leeviläiset; leeviläisyys (herätysliike)","en":"leeviläiset group; \"Levi Älvgren\" group"},{"fi":"lehtimaja; maja","en":"tabernacle; booth"},{"fi":"leijonien luola","en":"lion's den"},{"fi":"leili; pullo; vesileili","en":"bottle"},{"fi":"leimahtaa liekkeihin; syttyä","en":"burst into flames; flare up; ignite; catch fire"},{"fi":"leimahtaa; välähtää (valo)","en":"flash"},{"fi":"leipä","en":"bread"},{"fi":"leiri","en":"camp"},{"fi":"leiviskä; talentti","en":"talent"},{"fi":"leivän murtaminen","en":"breaking of bread"},{"fi":"lempeys","en":"gentleness"},{"fi":"lempeä","en":"gentle; compassionate; tender"},{"fi":"lepopäivä","en":"day of rest"},{"fi":"lepytetyt kasvot","en":"pacified countenance"},{"fi":"lepyttää","en":"appease; pacify"},{"fi":"Lesken ropo","en":"widow's farthing"},{"fi":"leski","en":"widow"},{"fi":"lestadiolainen (adj.)","en":"laestadian"},{"fi":"lestadiolainen (ihminen)","en":"Laestadian"},{"fi":"lestadiolaisuus","en":"lestadianism"},{"fi":"leveä portti; avara portti; lavia portti","en":"wide gate"},{"fi":"leveä tie; avara tie; lavea tie","en":"broad way; broad road"},{"fi":"leviitta; leeviläinen","en":"Levite"},{"fi":"levittäminen","en":"spreading"},{"fi":"levittää (sanaa)","en":"propagate"},{"fi":"levittää (uutista)","en":"spread (the news)"},{"fi":"levittää Jumalan sanaa","en":"spread the Word of God"},{"fi":"levittää; hajottaa","en":"scatter; spread"},{"fi":"liata; tahrata; sotkea (puku)","en":"smear (one's raiment)"},{"fi":"liha","en":"flesh"},{"fi":"lihallinen (ajattelu)","en":"carnal; fleshly (minded)"},{"fi":"lihallinen mieli","en":"carnal mind"},{"fi":"lihallinen sydän","en":"carnal heart"},{"fi":"lihallinen vapaus","en":"fleshly freedom"},{"fi":"lihan himo","en":"lust of the flesh"},{"fi":"lihan kuolettaminen","en":"mortifying of the flesh"},{"fi":"lihapadat","en":"fleshpots"},{"fi":"liiallinen; hillitön; kohtuuton","en":"inordinate; excessive"},{"fi":"liike (hengellinen)","en":"movement (spiritual)"},{"fi":"liikuttaa (mieltä)","en":"move; touch"},{"fi":"liikuttava","en":"touching"},{"fi":"liikuttava puhe","en":"touching speech"},{"fi":"liikuttunut; liikutettu","en":"moved (emotions)"},{"fi":"liikutukset","en":"movements"},{"fi":"liiton arkki","en":"ark of the covenant"},{"fi":"liitto (raam.)","en":"covenant"},{"fi":"linko","en":"sling"},{"fi":"linnunpoikanen","en":"chick; fledgling"},{"fi":"liturgia","en":"liturgy"},{"fi":"lohdullinen; lohduttava","en":"comforting"},{"fi":"lohdutettu (olla lohdutettu)","en":"comforted (be comforted)"},{"fi":"lohduton","en":"comfortless; desperate; hopeless"},{"fi":"lohduttaja","en":"comforter"},{"fi":"lohdutus; lohtu; lievitys","en":"comfort; consolation"},{"fi":"lohikäärme","en":"dragon"},{"fi":"lohikäärmeen myrkky","en":"dragon's gall; dragon's poison"},{"fi":"loistaa kuin kynttilä maailmassa","en":"shine like a candle in the world"},{"fi":"Loot","en":"Lot"},{"fi":"Loppiainen","en":"Epiphany"},{"fi":"loppu","en":"end"},{"fi":"loukata; pahentaa","en":"offend"},{"fi":"loukkaaja","en":"offender"},{"fi":"loukkaantua; pahentua (jostakin)","en":"take offense (at something)"},{"fi":"loukkaantunut; pahentunut","en":"offended"},{"fi":"loukkauskivi (Room 9:33)","en":"stumbling stone"},{"fi":"luja usko; vahva usko","en":"firm faith; strong faith"},{"fi":"lukematon","en":"innumerable"},{"fi":"lukijaiset","en":"Readers"},{"fi":"lukijaissaarnaaja","en":"preacher of the Readers"},{"fi":"luku (Raamatun)","en":"chapter"},{"fi":"lunastaa","en":"redeem"},{"fi":"Lunastaja","en":"Redeemer"},{"fi":"lunastettu","en":"redeemed; ransomed"},{"fi":"lunastus","en":"redemption"},{"fi":"lunastustyö","en":"work of redemption; redemptive work"},{"fi":"lunnaat","en":"ransom"},{"fi":"luoda (uutta)","en":"create"},{"fi":"Luoja (Jumala)","en":"Creator"},{"fi":"luola","en":"cave"},{"fi":"luomakunnan kruunu","en":"crown of all creation"},{"fi":"luomakunta","en":"creation"},{"fi":"luominen (maailman)","en":"creation (of world)"},{"fi":"luomisessa","en":"in creation"},{"fi":"luonne; luonto (mielenlaatu)","en":"character; nature"},{"fi":"luonnollinen","en":"natural"},{"fi":"luonnollinen järki","en":"natural intellect"},{"fi":"luopio; luopunut (uskosta)","en":"apostate; renounced (ones faith)"},{"fi":"luopua","en":"surrender; give up"},{"fi":"luopua uskosta","en":"renounce one's faith"},{"fi":"luopuminen uskosta; luopumus (ilmiö)","en":"apostasy; renunciation of faith (phenomenon)"},{"fi":"luottaa Jumalaan","en":"trust upon God"},{"fi":"luottamus","en":"confidence; trust"},{"fi":"lupauksen kansa","en":"people of the promise"},{"fi":"lupaus","en":"promise"},{"fi":"luterilainen","en":"Lutheran"},{"fi":"luterilaisuus","en":"Lutheranism"},{"fi":"Luther, Martti","en":"Luther, Martin"},{"fi":"Lutherin ohje yksityisripin käytöstä","en":"Luther's guidance on the use of private confession"},{"fi":"Luukas (Luukkaan evankeliumi)","en":"Luke (gospel of)"},{"fi":"luulo","en":"thought; belief; understanding"},{"fi":"luulonsa jälkeen (Hepr. 12:10)","en":"after their own pleasure (Hebr 12:10)"},{"fi":"luvallinen","en":"permissible; allowable; legal (laillinen)"},{"fi":"luvallisuus","en":"allowance"},{"fi":"luvaton","en":"unauthorized; not allowed; nonpermissible"},{"fi":"luvattomuus","en":"illegality; lack of permission"},{"fi":"luvattu maa","en":"promised land"},{"fi":"Lyydia","en":"Lydia"},{"fi":"lyö viholliset vasemmalla ja oikealla puolella","en":"smite the enemy on the left and on the right"},{"fi":"lyödä kuoliaaksi; tappaa","en":"slay"},{"fi":"lyödä laimin","en":"neglect"},{"fi":"lähde (vesilähde)","en":"fountain; spring"},{"fi":"lähettiläät Kristuksen puolesta","en":"messengers in Christ's behalf"},{"fi":"lähetys (matka)","en":"mission (trip)"},{"fi":"lähetyskäsky","en":"missionary command"},{"fi":"lähetysmies; lähetyssaarnaaja","en":"missionary preacher"},{"fi":"lähetystyö","en":"missionary work"},{"fi":"lähimmäinen","en":"neighbour; neighbor"},{"fi":"lähimmäistä kohtaan","en":"toward one's neighbor"},{"fi":"lähteä jonkun asialle","en":"embark on someone's business; go on someone's business"},{"fi":"lähteä jonkun perään","en":"go after someone"},{"fi":"lähtö; poismeno (elämästä)","en":"decease; departure (from this life); passing"},{"fi":"lävistää (keihäällä)","en":"pierce (with a spear)"},{"fi":"maailmallinen","en":"worldly"},{"fi":"maailmallisuus","en":"worldliness"},{"fi":"maailman ihmiset","en":"people of the world"},{"fi":"maailman joukko","en":"world's throng"},{"fi":"maailman kunnia","en":"honor of the world; worldly honor; worldly pride"},{"fi":"maailman rakkaus","en":"love of the world"},{"fi":"maailman turhuus","en":"vanity of the world"},{"fi":"maailmankaikkeus","en":"universe"},{"fi":"maailmanmielisyys","en":"worldly mindedness"},{"fi":"maaksi pitää sinun jälleen tuleman (1 Moos. 3:19)","en":"unto dust shalt thou return"},{"fi":"maallikkosaarnaaja","en":"lay preacher"},{"fi":"maallinen","en":"earthly; temporal; secular"},{"fi":"maallistua","en":"become secular; become worldly"},{"fi":"maallistuminen; sekularisaatio","en":"becoming worldly; secularization"},{"fi":"maallistunut; sekulaari","en":"secular; worldly"},{"fi":"maan matonen","en":"lowly worm"},{"fi":"maan tomu","en":"dust of the earth"},{"fi":"maanjäristys","en":"earthquake"},{"fi":"maanpiiri","en":"face of the earth"},{"fi":"maasta ostettu lauma (Ilm.14:3)","en":"flock purchased from the world"},{"fi":"maasta sinä olet tullut (1. Moos. 3:19)","en":"dust thou art (Gen. 3:19)"},{"fi":"maatua","en":"decay; decompose"},{"fi":"mahdottomuus","en":"impossibility"},{"fi":"mahtava; voimakas; voimallinen","en":"powerful; mighty"},{"fi":"majan purkajat (kuolemassa)","en":"tabernacle dissolvers"},{"fi":"majatalo","en":"inn"},{"fi":"majatalon isäntä","en":"host (of the inn)"},{"fi":"majesteetti","en":"Majesty"},{"fi":"Makedonia","en":"Macedonia"},{"fi":"maksaa syntivelka","en":"pay the debt of sin"},{"fi":"maksettu täydellisesti","en":"paid in full"},{"fi":"maksoi mitä maksoi","en":"cost what it may"},{"fi":"Malakian kirja (VT)","en":"book of Malachi (OT)"},{"fi":"malja; pikari; kalkki","en":"cup; cruse"},{"fi":"malka; hirsi (silmässä, Matt. 7:4)","en":"beam"},{"fi":"mammona","en":"mammon"},{"fi":"manala","en":"hades; underworld"},{"fi":"manna","en":"manna"},{"fi":"Maria","en":"Mary"},{"fi":"Maria Magdaleena; Magdalan Maria","en":"Mary Magdalene"},{"fi":"marianpäivä; Marian ilmestyspäivä","en":"annunciation day"},{"fi":"Markus (Markuksen evankeliumi)","en":"Mark (gospel of)"},{"fi":"Martta","en":"Martha"},{"fi":"marttyyri","en":"martyr"},{"fi":"marttyyrikruunu; saada marttyyrikruunu","en":"martyr's crown; to receive a martyr's crown"},{"fi":"marttyyrikuolema","en":"martyr's death"},{"fi":"marttyyrius","en":"martyrdom"},{"fi":"matka; vaellus; taival","en":"journey"},{"fi":"matkasauva; vaellussauva","en":"travelling staff"},{"fi":"matkaystävä","en":"travelling companion"},{"fi":"matkustaja; matkaaja; matkamies; vaeltaja","en":"traveller"},{"fi":"Matteus (Matteuksen evankeliumi)","en":"Matthew (gospel of)"},{"fi":"Meidän tulee vaeltaa parannuksen tekijöinä.","en":"we need to walk as makers of repentance"},{"fi":"menestys; myötäkäyminen","en":"prosperity"},{"fi":"menettää omaisuutensa; hukata tavaransa (Luuk.15:13)","en":"waste one's substance (Luke 15:13)"},{"fi":"mennä harhaan; eksyä; harhailla; olla eksyksissä","en":"go astray; stray; get lost; be lost"},{"fi":"mennä hukkaan","en":"go to waste"},{"fi":"mennä naimisiin","en":"marry; get married; wed"},{"fi":"mennä sisälle Jumalan valtakuntaan","en":"enter into the kingdom of God"},{"fi":"mennä väärään kristillisyyteen.","en":"go into false christianity"},{"fi":"menomme on taivaissa","en":"our conversation is in heaven"},{"fi":"menot; tavat (seremonia)","en":"custom; observances"},{"fi":"merkki; osoitus (abstrakti)","en":"indication; sign; token"},{"fi":"messias","en":"messiah"},{"fi":"messu","en":"mass"},{"fi":"Mestari","en":"Master"},{"fi":"mestata; hakata pää poikki","en":"behead; decapitate; cut off head"},{"fi":"mestattu","en":"beheaded"},{"fi":"meteli; huuto","en":"noise; tumult"},{"fi":"miehuus","en":"manhood"},{"fi":"miekka","en":"sword"},{"fi":"mieleinen","en":"pleasing"},{"fi":"mielellään","en":"willingly"},{"fi":"mieli (aikomus, ajatukset)","en":"mind; intent; intention"},{"fi":"mieliksi oleminen","en":"be pleasing"},{"fi":"miellyttävä tuoksu","en":"sweet-smelling savour; savor"},{"fi":"mieltyä; mielistyä","en":"be pleased"},{"fi":"mietiskely","en":"meditation"},{"fi":"Miika","en":"Micah"},{"fi":"Miikan kirja (VT)","en":"book of Micah"},{"fi":"mikkelinpäivä","en":"Saint Michael's day; St. Michael's day"},{"fi":"minulle kirkastui tämä asia","en":"it was revealed to me; it dawned on me; it occurred to me"},{"fi":"minun ikeeni on sovelias ja kuormani keveä (Matt. 11:30)","en":"my yoke is easy and my burden is light"},{"fi":"minun muistokseni (Luuk 22:19)","en":"in remembrance of me (Luke 22:19)"},{"fi":"Minä olen hyvän kilvoituksen kilvoitellut, juoksun päättänyt, uskon pitänyt. (2.Tim.4:7)","en":"I have fought a good fight, I have finished my course, I have kept the faith. (2 Tim 4:7)"},{"fi":"Minä olen viinipuu, te olette oksat (Joh. 15:5)","en":"I am the vine, ye are the branches (John 15:5)"},{"fi":"mirha","en":"myrrh"},{"fi":"Missä synti on suureksi tullut, siinä armo on tullut ylenpalttiseksi. (Room 5:20, 1938)","en":"Where sin abounded, grace did much more abound (Rom. 5:20)"},{"fi":"mitta; mittapuu","en":"measure; measuring stick"},{"fi":"mittaamaton","en":"immeasurable"},{"fi":"mitä ihminen kylvää, sitä hän myös niittää (Gal. 6:7)","en":"whatsoever a man soweth, that shall he also reap"},{"fi":"monijumalaisuus","en":"polytheism"},{"fi":"Mooseksen kirjat","en":"books of Moses; Pentateuch"},{"fi":"Mooseksen laki","en":"law of Moses"},{"fi":"Mooses","en":"Moses"},{"fi":"morsian","en":"bride"},{"fi":"morsiuskruunu","en":"bridal crown"},{"fi":"morsiusneito","en":"bride's maid"},{"fi":"muistakaa sidotuita (Hepr 13:3)","en":"remember them that are in bonds (Heb: 13:3)"},{"fi":"muistella (muistoja)","en":"reminisce; look back"},{"fi":"muisto","en":"memory; remembrance; keepsake"},{"fi":"muistotilaisuus","en":"memorial"},{"fi":"muistuttaa (jstkn)","en":"remind (about)"},{"fi":"muistutus","en":"reminder"},{"fi":"munkki","en":"monk"},{"fi":"munkkiluostari","en":"monastery"},{"fi":"muoti","en":"fashion"},{"fi":"muotoon katsominen (Kol 3:25)","en":"respect of persons"},{"fi":"murehtia","en":"grieve; sorrow; worry"},{"fi":"murhe (elatuksen); huoli","en":"worry (about one's livelihood)"},{"fi":"murhe; suru","en":"grief; sorrow"},{"fi":"murheellinen sielu","en":"sorrowing soul"},{"fi":"murheellinen; surullinen","en":"mournful; sorrowful"},{"fi":"murheelliset ja alaspainetut","en":"sorrowful and down-pressed"},{"fi":"murheen alho; murheen laakso","en":"vale of sorrow; valley of sorrow"},{"fi":"murtaa leipää","en":"break bread"},{"fi":"muslimi","en":"muslim"},{"fi":"muukalainen oppi","en":"strange doctrine"},{"fi":"muukalainen; vieras","en":"alien; foreign"},{"fi":"muukalaisen ääni; vieras ääni","en":"stranger's voice"},{"fi":"muuli","en":"mule"},{"fi":"muuttaa vesi viiniksi","en":"transform water into wine; make the water wine (John 4:46)"},{"fi":"muuttolintu","en":"migratory bird"},{"fi":"muuttuminen; muodonmuutos","en":"transfiguration"},{"fi":"mykkyys (puhumattomuus uskon asioista)","en":"muteness"},{"fi":"mykkä","en":"dumb; mute"},{"fi":"myllynkivi","en":"millstone"},{"fi":"myötä- ja vastoinkäymisissä","en":"in prosperity and adversity"},{"fi":"myötätunto","en":"compassion; sympathy"},{"fi":"mässäily; mässäys; ylensyöminen","en":"surfeiting; gluttony; overindulgence"},{"fi":"määräys","en":"decree; ordinance"},{"fi":"Nahumin kirja (VT)","en":"book of Nahum"},{"fi":"naimaton","en":"single; unmarried"},{"fi":"naisprofeetta","en":"prophetess"},{"fi":"napista","en":"grumble; murmur"},{"fi":"Nasaret","en":"Nazareth"},{"fi":"Natanael","en":"Nathanael"},{"fi":"nauttia ehtoollista","en":"partake of communion"},{"fi":"nauttia lepoaan","en":"enjoy one's rest"},{"fi":"Nebukadnessar","en":"Nebuchadnezzar"},{"fi":"Nehemian kirja (VT)","en":"book of Nehemiah"},{"fi":"neitseellinen","en":"virginal"},{"fi":"neitsyt","en":"virgin"},{"fi":"neljännesruhtinas; neljännysruhtinas; Tetrarka","en":"tetrarch (Herod)"},{"fi":"neuvo; ohje","en":"advice; counsel; instruction"},{"fi":"neuvoa","en":"advise; counsel"},{"fi":"neuvoa; näyttää","en":"show"},{"fi":"neuvoja; neuvonantaja","en":"advisor; counselor"},{"fi":"neuvola (äitiysneuvola, lastenneuvola)","en":"maternity clinic; child health centre"},{"fi":"niittää (saavuttaa)","en":"achieve; gain; win"},{"fi":"Nikodeemus; Nikodemus","en":"Nicodemus"},{"fi":"nimikristitty; suukristitty","en":"name christian; mouth christian"},{"fi":"niukkuus","en":"meagerness; scarcity"},{"fi":"noita; velho; taikuri","en":"magician; sorcerer; wizard"},{"fi":"noituus","en":"sorcery; witchcraft"},{"fi":"nojata matkasauvaan","en":"lean on the travelling staff"},{"fi":"Nooa","en":"Noah"},{"fi":"Nooan arkki","en":"Noah's ark"},{"fi":"nostaa silmät","en":"raise one's eyes"},{"fi":"notkistaa polvensa","en":"bend one's knees; bow"},{"fi":"noudattaa; totella","en":"follow; obey"},{"fi":"nousta","en":"arise; ascend"},{"fi":"nousta kuolleista; ylösnousta","en":"resurrect; rise from the dead"},{"fi":"nousta lankeemuksesta","en":"arise from (unbelief)"},{"fi":"nuhde (synnistä)","en":"rebuke; reproach (of sin)"},{"fi":"nuhde; ojennus; varoitus","en":"admonition; rebuke; warning"},{"fi":"nuhdella (synnistä)","en":"rebuke; reprove (of sin)"},{"fi":"nuhdella; korjata; ojentaa; oikaista; varoittaa (jotakuta)","en":"admonish; correct; rebuke; reproach; upbraid; warn"},{"fi":"nuhteeton","en":"blameless"},{"fi":"nuhteettomuus","en":"blamelessness"},{"fi":"nukkua pois; edesmennä","en":"pass away"},{"fi":"nunnaluostari","en":"convent, nunnery"},{"fi":"nuoli","en":"arrow; dart"},{"fi":"nuora; ojennusnuora (Job 38:5)","en":"line; plumbline; guiding principle"},{"fi":"nuorekas","en":"youthful"},{"fi":"nuoripari","en":"young couple"},{"fi":"nuoriso; nuori","en":"youth"},{"fi":"nuoruusvuodet","en":"years of youth"},{"fi":"nurja; nurjamielinen; huono","en":"adverse; evilminded; froward; perverse (Ps. 101:4; Mathew 17:17 etc.)"},{"fi":"nyt on autuuden päivä","en":"now is the time of salvation"},{"fi":"nyt on etsikon aika","en":"now is the time of visitation"},{"fi":"nähdä unessa","en":"see in a dream"},{"fi":"näky","en":"vision; sight"},{"fi":"näkymätön","en":"invisible"},{"fi":"nälkäinen; isoovainen (Raam. 1776); isoava (Raam. 1938)","en":"hungry"},{"fi":"nälänhätä","en":"famine"},{"fi":"närkästys; mielipaha; mielikarvaus","en":"resentment"},{"fi":"nääntynyt","en":"exhausted; starved; languished"},{"fi":"nääntyä","en":"become exhausted; starve; faint; languish"},{"fi":"nöyrtyä","en":"humble oneself"},{"fi":"nöyryyttää; alentaa","en":"humiliate; abase"},{"fi":"nöyryytys","en":"humiliation; abasement"},{"fi":"nöyrä","en":"humble"},{"fi":"nöyrä ja särjetty sydän","en":"humble and contrite heart"},{"fi":"Obadjan kirja (VT)","en":"book of Obadiah"},{"fi":"odotettu Messias","en":"anticipated Messiah; expected Messiah"},{"fi":"ohdake; orjantappura","en":"thorn; thistle"},{"fi":"ohdakkeinen","en":"thorny"},{"fi":"ohjenuora; ohjesääntö","en":"guideline"},{"fi":"ohra","en":"barley"},{"fi":"oikea opetus","en":"right teaching"},{"fi":"oikea raamatullinen oppi","en":"true biblical doctrine; true doctrine of bible"},{"fi":"oikea valvomapaikka","en":"right watching place"},{"fi":"oikea; tosi; totinen (raam. kieltä)","en":"true"},{"fi":"oikealla puolella","en":"on the right side"},{"fi":"oikeuden tunto","en":"sense of justice; knowledge of right"},{"fi":"ojentaa rikkonutta oikealle tielle","en":"admonish a transgressor onto the right path"},{"fi":"ojentaa; oikaista (asia)","en":"correct; straighten (matter)"},{"fi":"ojentakaa väsyneet polvenne (Hepr 12:12)","en":"lift up the feeble knees (Heb 12:12)"},{"fi":"ojentakaat vaipuneet kätenne (Hepr. 12:12)","en":"lift up the hands which hang down (Heb 12:12)"},{"fi":"ole hyvässä turvassa; ole turvallisella mielellä","en":"be in good refuge; be of a secure mind"},{"fi":"Olemme kaikki kymmenestä kynnestä kiinni.","en":"We are all guilty."},{"fi":"olet veljesi voittanut (Matt. 18:15)","en":"thy hast gained thy brother"},{"fi":"olkain vitsa","en":"staff of his shoulder"},{"fi":"olki","en":"stubble; straw"},{"fi":"olla heräystä; olla kysymystä","en":"be in an awakened condition"},{"fi":"olla huono esikuva","en":"be a poor example"},{"fi":"olla jonkun ajatuksissa ja rukouksissa","en":"be in someone's thoughts and prayers"},{"fi":"olla kuuliainen; totella","en":"obey; be obedient"},{"fi":"olla laitumella","en":"browse in the pasture; graze"},{"fi":"olla ristiriidassa","en":"contradict; conflict"},{"fi":"olla valmiina; olla varustettu","en":"be prepared"},{"fi":"olla velkaa","en":"owe; be in debt to; be indebted"},{"fi":"omaisuuden kansa; omaisuuskansa; erityinen kansa","en":"peculiar people; purchased people"},{"fi":"omantunnon pisto","en":"prick of conscience"},{"fi":"omantunnon rauha","en":"peace of conscience"},{"fi":"omantunnon tuska; omantunnon vaiva","en":"pain of conscience"},{"fi":"omanvanhurskauden rääpäle","en":"rags of self righteousness"},{"fi":"omatunto","en":"conscience"},{"fi":"omavanhurskaus; itsevanhurskaus","en":"self righteousness"},{"fi":"omega","en":"Omega"},{"fi":"omistaa armo uskolla","en":"own grace by faith"},{"fi":"onnellinen","en":"happy; fortunate"},{"fi":"onneton","en":"wretched; unhappy; unfortunate"},{"fi":"onnettomuus; epäonni","en":"misfortune"},{"fi":"onnistua","en":"succeed; be successful"},{"fi":"onnistuminen","en":"success"},{"fi":"ontua","en":"limp; halt"},{"fi":"ontua molemmin puolin","en":"halt both ways (NP 4)"},{"fi":"ontuva","en":"lame; halt"},{"fi":"opetus","en":"teaching"},{"fi":"opetuslapsi","en":"disciple"},{"fi":"oppi","en":"doctrine"},{"fi":"oppi-isä; opetusisä","en":"doctrinal mentor"},{"fi":"oppimaton","en":"uneducated; unlearned"},{"fi":"oppinut","en":"educated; learned"},{"fi":"orja","en":"slave"},{"fi":"orjantappurakruunu","en":"crown of thorns"},{"fi":"orjantappuroilla kruunattu kuningas","en":"thorn-crowned king"},{"fi":"orjuuden henki","en":"spirit of bondage"},{"fi":"orjuus","en":"slavery; bondage"},{"fi":"ortodoksinen","en":"orthodox"},{"fi":"osa (tavarasta) (Luuk. 15:12)","en":"portion; share (of goods)"},{"fi":"osallinen","en":"partaker; participant"},{"fi":"osallinen lunastuksesta","en":"partaker of redemption"},{"fi":"osallistua","en":"participate"},{"fi":"osallisuus","en":"fellowship; participation"},{"fi":"osanotto; myötätunto","en":"condolence; sympathy"},{"fi":"osoita Herra sinun tiesi (Ps. 86:11)","en":"Teach me thy way, O Lord (Ps. 86:11)"},{"fi":"otollinen","en":"acceptable; pleasing"},{"fi":"otollinen haju","en":"acceptable savour"},{"fi":"otsasi hiessä pitää sinun syömän leipää (1. Moos 3:19)","en":"In the sweat of thy face shalt thou eat bread (Gen 3:19)"},{"fi":"ottaa kiinni","en":"catch; seize; grip; take hold"},{"fi":"ottaa vaarin (huomioida, noudattaa, välittää)","en":"take heed; heed"},{"fi":"ottaa vastaan","en":"receive"},{"fi":"oveluus; viekkaus","en":"craftiness; cunning"},{"fi":"ovenvartija","en":"doorkeeper; gatekeeper; porter"},{"fi":"paaduttaa sydämensä; kovettaa sydämensä","en":"harden one's heart"},{"fi":"paasto","en":"fast; fasting; lent"},{"fi":"paastonaika","en":"lent"},{"fi":"paastota","en":"fast"},{"fi":"paatua; kovettua","en":"be hardened; harden"},{"fi":"paatumus (sydämen kovuus)","en":"hardness (of heart)"},{"fi":"paatunut; kovettunut","en":"hardened"},{"fi":"Paavali","en":"Paul"},{"fi":"paavi","en":"pope"},{"fi":"paavilainen","en":"papist"},{"fi":"paavilaisuus","en":"papacy"},{"fi":"paavin kirkko","en":"church of the pope"},{"fi":"paeta","en":"flee"},{"fi":"paeta turvaan","en":"flee for refuge"},{"fi":"paha himo; rietas halaus","en":"evil concupiscence"},{"fi":"pahana päivänä (Ef 6:13)","en":"in the evil day (Eph 6:13)"},{"fi":"pahanilkinen ja nurja sukukunta (Fil 2:15)","en":"crooked and perverse nation (Phil 2:15)"},{"fi":"pahantekijä","en":"malefactor"},{"fi":"pahe","en":"vice; bad habit"},{"fi":"pahennuksen kallio (Room 9:33)","en":"rock of offence"},{"fi":"pahennus","en":"offence"},{"fi":"paholainen; piru; rietas; riivaaja","en":"devil"},{"fi":"pahuus","en":"wickedness; evil"},{"fi":"paikkakunnan saarnaaja","en":"local preacher"},{"fi":"paikkakunta","en":"locality; place"},{"fi":"paimen","en":"shepherd"},{"fi":"paimentaa","en":"herd; shepherd; tend"},{"fi":"paimentolainen (esim. poropaimen)","en":"nomad"},{"fi":"painaa omaatuntoa","en":"weigh upon the conscience"},{"fi":"painaa sydäntä","en":"weigh upon the heart"},{"fi":"painaa; olla rasituksena","en":"weigh; be a burden"},{"fi":"painia; kamppailla","en":"struggle; wrestle"},{"fi":"pakana","en":"gentile; heathen; pagan"},{"fi":"pakanallisuus","en":"paganism; heathenism"},{"fi":"pako","en":"escape"},{"fi":"pakottaa","en":"force; compel"},{"fi":"palata kasteen liittoon","en":"return to the covenant of baptism"},{"fi":"palava","en":"burning; fervent"},{"fi":"palava usko","en":"fervent faith"},{"fi":"palavat nuolet","en":"fiery darts"},{"fi":"paljastaa (syntisyytemme)","en":"reveal (our sinfulness)"},{"fi":"palkanmaksu odottaa meitä","en":"reward awaits us"},{"fi":"palkka; palkkio; palkinto","en":"reward; pay"},{"fi":"palkkapaimen; palkollinen (Joh 10:12)","en":"hireling (not the shepherd, John 10:12)"},{"fi":"palkkavaimo; orjatar (1. Moos. 21:10)","en":"bondwoman (Gen 21:10)"},{"fi":"palkollinen; palvelija","en":"hired servant; hireling"},{"fi":"palmu","en":"palm; palm tree"},{"fi":"palmusunnuntai","en":"Palm Sunday"},{"fi":"paloviina; viina","en":"whisky; whiskey"},{"fi":"palvelija","en":"servant"},{"fi":"palvella","en":"minister; serve"},{"fi":"palvelus","en":"service"},{"fi":"palvonta (epäjumalien, ikonien, Marian etc.)","en":"worship"},{"fi":"panetella","en":"lie; slander"},{"fi":"panettelija","en":"defamer; backbiter; false accuser"},{"fi":"panettelu","en":"backbiting; slander"},{"fi":"panna alttiiksi","en":"consign oneself; subject oneself (to)"},{"fi":"panna pois synti ja kuorma","en":"lay aside weight and sin"},{"fi":"panna pois vanha ihminen tekoinensa (Kol 3:9)","en":"put off the old man with his deeds (Col 3:9)"},{"fi":"panna; kirkonkirous","en":"ban; excommunication"},{"fi":"pantti; tae","en":"earnest; pledge; token"},{"fi":"papillinen; papillis-; pappis- ; papin","en":"clerical"},{"fi":"papin virka","en":"ministry; the office of a priest"},{"fi":"papisto; pappissääty (hengellinen sääty)","en":"clergy"},{"fi":"pappeus","en":"priesthood"},{"fi":"pappi","en":"priest; minister"},{"fi":"pappi; pastori; paimen","en":"pastor"},{"fi":"pappila","en":"rectory; parsonage"},{"fi":"parannuksen hedelmä (Luuk. 3:8)","en":"fruit of repentance; fruit worthy of repentance (Luke 3:8)"},{"fi":"parannuksentekijä","en":"maker of repentance"},{"fi":"parannus","en":"repentance"},{"fi":"parannuskeino","en":"remedy"},{"fi":"parantaa (elämänsä)","en":"improve (one's life)"},{"fi":"parantaa (sairaus)","en":"cure; heal"},{"fi":"paratiisi","en":"paradise"},{"fi":"pasuuna; vaskitorvi","en":"trumpet"},{"fi":"pasuunan kajaus","en":"sound of the trumpet"},{"fi":"Patmos","en":"Patmos"},{"fi":"patriarkka","en":"patriarch"},{"fi":"patsas (pilvi-, savu-, tuli-)","en":"pillar (of cloud, of fire, of smoke)"},{"fi":"pehmittää","en":"soften"},{"fi":"peite","en":"cover"},{"fi":"peitetty; kätketty","en":"hidden; concealed"},{"fi":"peittää syntejään","en":"cover one's sins"},{"fi":"peittää; piilottaa","en":"blot out; obscure"},{"fi":"pelastaa (kuolemasta)","en":"save (from death)"},{"fi":"pelastua","en":"be saved"},{"fi":"pelastuksen tie","en":"road of salvation"},{"fi":"pelastus","en":"salvation"},{"fi":"pelko","en":"fear; anxiety"},{"fi":"pelkuri","en":"coward"},{"fi":"pelkäämättä","en":"without fear"},{"fi":"pelokas","en":"fearful"},{"fi":"pelolla ja vavistuksella","en":"with fear and trembling"},{"fi":"pelotella","en":"frighten"},{"fi":"pelto","en":"field"},{"fi":"peltomies","en":"farmer; tiller; husbandman"},{"fi":"peninkulma","en":"mile; league"},{"fi":"penninki","en":"pence"},{"fi":"penseä","en":"lukewarm"},{"fi":"perhe; heimo","en":"family; tribe"},{"fi":"perikato; hävitys; tuho","en":"desolation; destruction"},{"fi":"perillinen","en":"heir"},{"fi":"perintö (omaisuus)","en":"inheritance"},{"fi":"perintö; perinne","en":"heritage; tradition"},{"fi":"perisynnin turmelema liha","en":"flesh corrupted by original (inherited) sin"},{"fi":"perisynti","en":"original sin; inherited sin"},{"fi":"periä","en":"inherit"},{"fi":"peruskivi; perustuskivi (Jes. 28:16)","en":"foundation stone (Isa 28:16)"},{"fi":"perustaa","en":"found; establish"},{"fi":"perustus; pohja","en":"foundation"},{"fi":"pestä pois synnit","en":"wash away sins"},{"fi":"petollinen","en":"deceitful"},{"fi":"petollisesti","en":"deceitfully"},{"fi":"petos","en":"deceit; betrayal"},{"fi":"petturuus","en":"defection; traitorousness"},{"fi":"pettäjä","en":"deceiver"},{"fi":"pettämätön (luotettava)","en":"firm; trustworthy"},{"fi":"pidot (juhla-ateria)","en":"feast"},{"fi":"pieksää; piestä; ruoskia","en":"scourge"},{"fi":"pieni joukko; pieni lauma","en":"small flock; small group"},{"fi":"pieni lastu ristinpuusta","en":"small splinter from the cross; small sliver of the cross"},{"fi":"Pietari (Pietarin kirje)","en":"Peter (epistle of)"},{"fi":"pietismi","en":"pietism"},{"fi":"pietistinen","en":"pietistic"},{"fi":"pihtipieli","en":"side post; doorpost"},{"fi":"piika","en":"maid"},{"fi":"piikit","en":"thorns"},{"fi":"piiloutua","en":"hide"},{"fi":"piina (kidutus)","en":"torment"},{"fi":"piirittää; ympäröidä (olla ympärillä)","en":"be compassed about; encircle; surround"},{"fi":"piispa","en":"bishop"},{"fi":"piispanvirka","en":"office of a bishop"},{"fi":"pikkuesikoiset; rauhansanalaisuus; rauhansanalaiset","en":"Rauhan Sana Laestadians; Small Firstborns; Little Firstborns; Apostolic Lutheran Church (USA); Apostolic Lutherans (USA); Federation (USA)"},{"fi":"pilkallinen; halveksuva","en":"contemptuous; scornful"},{"fi":"pilkata Jumalaa","en":"blaspheme God"},{"fi":"pilkata; herjata; ivata","en":"deride; make fun of; mock; revile; ridicule; sneer at"},{"fi":"pilkka; iva","en":"derision; mockery; ridicule"},{"fi":"pilkkaaja","en":"despiser; mocker; scoffer"},{"fi":"pilkkanimi","en":"name of ridicule"},{"fi":"pimentää","en":"gloom; darken"},{"fi":"pimeyden enkeli","en":"angel of darkness"},{"fi":"pimeyden herra","en":"lord of the darkness"},{"fi":"pimeyden ruhtinas","en":"prince of darkness"},{"fi":"pimeys","en":"darkness"},{"fi":"pimeä","en":"dark"},{"fi":"pisto sydämessä","en":"prick in the heart"},{"fi":"pitkämielinen","en":"long-suffering; patient"},{"fi":"pitkämielisyys","en":"long-suffering; patience"},{"fi":"pitkäperjantai","en":"Good Friday"},{"fi":"pitäköön virastansa vaarin (Room.12:7)","en":"let us wait on our ministering"},{"fi":"pitää jumalanpalvelus; toimittaa jumalanpalvelus","en":"hold a church service"},{"fi":"pitää kiinni","en":"hold fast"},{"fi":"pitää kiinni oikeasta vanhurskauttamisopista","en":"hold fast to true doctrine of justification"},{"fi":"pitää kokous","en":"hold a meeting; keep a meeting"},{"fi":"pitää koossa; sitoa yhteen","en":"bind together"},{"fi":"pitää synti syntinä","en":"keep sin to be sin"},{"fi":"pitää vihaa","en":"keep enmity"},{"fi":"pitää yhteyttä","en":"keep contact; keep in touch"},{"fi":"pitää ylhäällä; auttaa; tukea","en":"uphold; support; sustain"},{"fi":"pohjaton","en":"bottomless"},{"fi":"pohjaton suo","en":"deep mire"},{"fi":"pohjattomuus","en":"bottomless pit"},{"fi":"poika; nuorukainen","en":"lad; youth"},{"fi":"Pois pelko ja epäilys Jumalan lapsilaumasta!","en":"Away with fear and doubting from God's flock"},{"fi":"poisleikkaaminen","en":"concision"},{"fi":"poisottamaton turmelus","en":"unremovable corruption"},{"fi":"poispesty","en":"washed away"},{"fi":"polkea viinikuurna (1938); sotkea viinakuurna (1776); (Jes. 63:2-3)","en":"trod the winepress (Isa 63:2-3)"},{"fi":"polttouhri","en":"burnt offering"},{"fi":"polvistua","en":"kneel"},{"fi":"Pontius Pilatus","en":"Pontius Pilate"},{"fi":"Ponto","en":"Pontus"},{"fi":"portti","en":"gate"},{"fi":"priiskoittaa (pirskoittaa)","en":"sprinkle (v)"},{"fi":"priiskoitus (pirskotus)","en":"sprinkling"},{"fi":"priiskoitusveri","en":"blood of sprinkling"},{"fi":"profeetallinen virka","en":"prophetic office"},{"fi":"pronssi; vaski","en":"bronze"},{"fi":"protestantti","en":"protestant"},{"fi":"psalmi","en":"psalm"},{"fi":"Psalttari; Psalmit (kirja)","en":"book of Psalms"},{"fi":"publikaani; tullipublikaani; tullimies; veronkantaja","en":"publican; toll keeper"},{"fi":"puhaltaa torveen","en":"blow a horn; blow a trumpet"},{"fi":"puhdas","en":"pure; clean"},{"fi":"puhdas ja viaton","en":"pure and innocent"},{"fi":"puhdasoppinen","en":"pure in doctrine; sound in doctrine"},{"fi":"puhdistaa","en":"purify; purge; cleanse"},{"fi":"puhdistautua","en":"purify oneself"},{"fi":"puhdistettu","en":"cleansed; purged; purified"},{"fi":"puhdistusvesi (4. Moos 19:13)","en":"water of separation (Num 19:13)"},{"fi":"puhelahja; puheen lahja","en":"gift to speak"},{"fi":"puhtaus","en":"purity"},{"fi":"puhutteleva","en":"affecting; touching"},{"fi":"pukea päälleen uusi ihminen (Ef 4:24)","en":"put on the new man"},{"fi":"pukekaa päällenne rakkaus, joka on täydellisyyden side (Kol.3:14)","en":"put on charity, which is the bond of perfectness (Col 3:14)"},{"fi":"pukki","en":"buck; male goat"},{"fi":"pulmunen; pulmukainen","en":"snow bird"},{"fi":"Punainen meri","en":"Red Sea"},{"fi":"punaisempi kuin purppura","en":"redder than scarlet"},{"fi":"puolustaa","en":"defend"},{"fi":"puolustaja (Pyhä Henki)","en":"defender"},{"fi":"puolustella syntejään","en":"defend one's sins"},{"fi":"purppuranpunainen","en":"purple; purple red"},{"fi":"puutos; puuttuvaisuus","en":"shortcoming; lacking"},{"fi":"puuttua; sekaantua (asiaan)","en":"interfere; intervene"},{"fi":"pyhien yhteys","en":"unity of saints"},{"fi":"pyhiinvaellus","en":"pilgrimage"},{"fi":"pyhiinvaeltaja","en":"pilgrim"},{"fi":"pyhittäjä","en":"sanctifier"},{"fi":"pyhittää lepopäivä","en":"keep the Sabbath; sanctify the Sabbath"},{"fi":"pyhittää totuudessa","en":"sanctify in truth"},{"fi":"pyhitys","en":"sanctification"},{"fi":"pyhitysoppi","en":"doctrine of sanctification"},{"fi":"pyhyys","en":"holiness; sacredness"},{"fi":"pyhä (ihminen)","en":"saint"},{"fi":"pyhä ehtoollinen","en":"Holy Communion"},{"fi":"Pyhä Henki","en":"Holy Ghost; Holy Spirit"},{"fi":"Pyhä Henki rukoilee puolestamme","en":"Holy Spirit prays for us"},{"fi":"Pyhä Henki vaikuttaa uskon","en":"Holy Spirit effects faith"},{"fi":"Pyhä Henki valaisee ihmisen","en":"Holy Spirit enlightens man"},{"fi":"pyhä kansa","en":"holy nation"},{"fi":"Pyhä Kolminaisuus; Pyhä Kolmiyhteys","en":"Holy Trinity"},{"fi":"pyhä maa","en":"sacred ground; holy ground"},{"fi":"pyhä toimitus","en":"holy service"},{"fi":"pyhäinpäivä","en":"All Saints' Day"},{"fi":"pyhäkkö; pyhä paikka","en":"sanctuary; holy place"},{"fi":"pyhäkköteltta","en":"tabernacle"},{"fi":"pyhäkoulu","en":"Sunday school"},{"fi":"Pyhän Hengen osallisuus (2 Kor. 13)","en":"fellowship of the Holy Ghost; communion of the Holy Ghost (2 Cor 13)"},{"fi":"Pyhän Hengen pilkka (Mark 3:29)","en":"blasphemy against the Holy Ghost (Mark 3:29)"},{"fi":"Pyhän Hengen työ","en":"work of the Holy Ghost"},{"fi":"Pyhän Hengen uudistuminen (Tiit.3:5)","en":"renewing of the Holy Ghost (Tit 3:5)"},{"fi":"Pyhän Hengen vuodattaminen","en":"shedding down of the Holy Spirit"},{"fi":"pyhäpäivä","en":"holiday; holy day"},{"fi":"pyrkiä, rientää ja ikävöidä kilvoituksessa","en":"endeavor, hasten and yearn in our battle"},{"fi":"pysy minussa (Joh. 15:4)","en":"abide in me (John 15:4)"},{"fi":"pysyä; kestää","en":"withstand"},{"fi":"pyyntö","en":"request"},{"fi":"pyytää (puhumaan)","en":"ask; call on (to speak)"},{"fi":"pyytää ajallisia","en":"ask for things temporal"},{"fi":"pyytää syntejä anteeksi Jumalalta","en":"ask forgiveness of sins from God"},{"fi":"pyöveli (Matt 18:34); vanginvartija; kiduttaja","en":"tormentor (Mat. 18:34); jailer"},{"fi":"pyöveli; teloittaja","en":"executioner; hangman"},{"fi":"päivän kuorma ja helle (Matt 20:12)","en":"burden and heat of the day"},{"fi":"pätsi (tulinen pätsi)","en":"furnace (fiery furnace)"},{"fi":"Pääkallonpaikka; Pääkallo (Golgata, Luuk. 23:33)","en":"Calvary; place of the skull (Golgatha, Luke 23:33)"},{"fi":"päällekantaja; syyttäjä","en":"accuser"},{"fi":"päällekarkaaminen; hyökkäys","en":"assault; attack; onslaught"},{"fi":"päämaali; määränpää","en":"goal; destination"},{"fi":"päämäärä","en":"aim; goal"},{"fi":"pääsiäinen","en":"Easter"},{"fi":"pääsiäinen (juutalaisten)","en":"Passover"},{"fi":"pääsiäisaatto","en":"Easter Eve"},{"fi":"pääsiäisateria","en":"feast of the Passover; Passover"},{"fi":"pääsiäislauantai","en":"Holy Saturday"},{"fi":"pääsiäisviikko","en":"Easter Week"},{"fi":"pääskysen poika","en":"young swallow"},{"fi":"päästä sovintoon; sovittaa","en":"propitiate; reconcile"},{"fi":"päästä taivaaseen","en":"get to heaven"},{"fi":"päästää (vs. sitoa)","en":"loose (vs. bind)"},{"fi":"päästää pahasta","en":"deliver from evil"},{"fi":"päästää synnistä","en":"deliver from sin"},{"fi":"päästää vapaaksi; laskea vapaaksi; päästää menemään","en":"release; let go; set free"},{"fi":"raadella","en":"ravage"},{"fi":"raadollinen","en":"corrupted; sinful"},{"fi":"raajarikko; rampa","en":"cripple; crippled; disabled; maimed"},{"fi":"Raamattu; Biblia; Piplia","en":"Bible"},{"fi":"raamatun paikka","en":"Biblical passage; passage in Bible"},{"fi":"raamatun tutkija","en":"Bible scholar"},{"fi":"raamatun; raamatullinen (adj)","en":"Biblical"},{"fi":"raamatunselittäjä","en":"expounder of scripture"},{"fi":"raatelevainen susi; raateleva susi (Matt. 7:15)","en":"ravening wolf; ravaging wolf"},{"fi":"rabbi (lainoppinut, hengellinen opettaja)","en":"rabbi (spiritual teacher)"},{"fi":"raiska; roska; rikka (silmässä, Matt 7:4)","en":"mote"},{"fi":"raiskana pidän (Fil.3:8)","en":"count something but dung (Phil 3:8)"},{"fi":"raitis (ihminen)","en":"sober"},{"fi":"raitis oppi; puhdas oppi","en":"pure doctrine"},{"fi":"raivata tieltä","en":"blaze the trail; clear the way"},{"fi":"rakas (veli)","en":"beloved; dear (brother)"},{"fi":"rakastamattomuus","en":"lack of love"},{"fi":"rakastettu","en":"dear; beloved"},{"fi":"rakeet ja rajuilma","en":"hail and storm"},{"fi":"rakennettu; ylösrakennettu (kristittynä)","en":"edified; upbuilt"},{"fi":"rakentaa rauhaa","en":"build peace"},{"fi":"rakentaa; ylösrakentaa (kristillisyyttä)","en":"edify; build up (christianity)"},{"fi":"rakentava; ylösrakentava","en":"edifying"},{"fi":"rakkauden ateria","en":"feast of love"},{"fi":"rakkauden rippi (lähimmäisen edessä)","en":"confession of love"},{"fi":"rakkaus","en":"love; charity"},{"fi":"rakkaus ei kadehdi (1. Kor. 13:4)","en":"charity envieth not (1. Cor 13:4)"},{"fi":"Rakkaus ei käyttäydy sopimattomasti (1.Kor.13:5)","en":"Charity doth not behave itself unseemly (1 Cor. 13:5)"},{"fi":"rakkaus ei ole tyly, ei hän paisu (Biblia 1776 1. Kor. 13:4); rakkaus ei kerskaa, ei pöyhkeile (Raam. 1938)","en":"charity vaunteth not itself, is not puffed up, (1. Cor 13:4)"},{"fi":"Rakkaus on kärsivällinen ja laupias (1. Kor. 13:4)","en":"Charity suffereth long, and is kind (1. Cor 13:4)"},{"fi":"rakkaussuhde","en":"love relationship"},{"fi":"rangaista","en":"punish"},{"fi":"rangaistus","en":"penalty; punishment"},{"fi":"rasittava; raskas; työläs","en":"toilsome; strenuous; laborious"},{"fi":"raskaat epäilykset","en":"heavy doubts"},{"fi":"raskaus","en":"pregnancy"},{"fi":"raskautettu","en":"burdened"},{"fi":"rauha","en":"peace"},{"fi":"rauhallisesti","en":"peacefully"},{"fi":"Rauhan Päämies; Rauhan Ruhtinas","en":"Prince of Peace"},{"fi":"rauhan side","en":"bond of peace"},{"fi":"rauhan tekijä (Matt. 5:9)","en":"peacemaker (Matt 5:9)"},{"fi":"rauhattomuus","en":"restlessness; anxiety"},{"fi":"ravita; ruokkia","en":"nourish; feed"},{"fi":"ravittu","en":"nourished; satisfied"},{"fi":"rehellinen","en":"honest"},{"fi":"rehellisyys","en":"honesty"},{"fi":"repiä ja raadella","en":"rend and ravage"},{"fi":"repiä vaatteensa","en":"rend one's clothes; rip one's clothing"},{"fi":"riemu; riemuitseminen","en":"rejoicing"},{"fi":"riemuita","en":"rejoice"},{"fi":"riemuitseva; riemukas; riemullinen; hyvin iloinen","en":"exceedingly glad; joyful; joyous; jubilant; rejoicing"},{"fi":"riettaan enkelit","en":"devil's angels"},{"fi":"riippuvainen (jostakin)","en":"addicted to"},{"fi":"riitaveli; riitapuoli","en":"adversary"},{"fi":"riittää","en":"be enough; be sufficient; suffice"},{"fi":"riivattu","en":"possessed (by devil)"},{"fi":"rikastuttaa","en":"enrich"},{"fi":"rikkaruoho; rikkavilja; ohdake","en":"tare; weed"},{"fi":"rikkaus","en":"riches; wealth"},{"fi":"rikkoa (lakia)","en":"break; transgress (the law)"},{"fi":"rikkoa kasteen liitto","en":"break the covenant of baptism"},{"fi":"rikkoa vastaan; ylitsekäydä","en":"trespass against"},{"fi":"rikkomus; ylitsekäyminen","en":"transgression (against law)"},{"fi":"rikos","en":"crime"},{"fi":"rinnakkain","en":"side by side"},{"fi":"ripittäytyjä","en":"penitent (the)"},{"fi":"ripittäytyä","en":"confess(sin)"},{"fi":"rippi","en":"confession; penance (Catholic)"},{"fi":"rippi-isä","en":"confessor; confession father"},{"fi":"rippikoulu","en":"confirmation school"},{"fi":"rippituoli","en":"confessionary seat"},{"fi":"ripustaa ristinpuulle","en":"hang upon a cross"},{"fi":"risti","en":"cross"},{"fi":"ristiinnaulita","en":"crucify"},{"fi":"ristiinnaulitseminen","en":"crucifixion"},{"fi":"ristiinnaulitsija","en":"crucifier"},{"fi":"ristiinnaulittu","en":"crucified"},{"fi":"ristiinnaulittu ja orjantappuroilla kruunattu kuningas","en":"crucified and thorn-crowned king"},{"fi":"ristin ja itsensä kieltämisen tie","en":"road of the cross and self-denial"},{"fi":"ristinkantaja","en":"cross bearer"},{"fi":"ristiriita","en":"contradiction"},{"fi":"rituaalinen","en":"ritual; ritualistic"},{"fi":"rivo; säädytön","en":"filthy; indecent"},{"fi":"rohkaista uskomaan; vahvistaa uskomaan","en":"encourage to believe"},{"fi":"rohkea; uskalias","en":"bold"},{"fi":"roisto; rosvo; ryöväri","en":"robber; thief"},{"fi":"Rooma","en":"Rome"},{"fi":"roomalaiset (kirje roomalaisille, roomalaiskirje)","en":"Romans (epistle to)"},{"fi":"ropo","en":"mite"},{"fi":"roskaohjelma","en":"rubbish program"},{"fi":"rovasti","en":"dean; provost"},{"fi":"rukoileminen","en":"praying"},{"fi":"rukoilla jonkun puolesta","en":"pray for someone"},{"fi":"rukoilla Jumalaa","en":"pray to God; pray God"},{"fi":"rukoilla voimaa Jumalalta","en":"pray for strength from God"},{"fi":"Rukoilla, että Jumala antaisi enemmän kristillisyyttä","en":"Pray, that God would increase one's christianity."},{"fi":"rukous","en":"prayer"},{"fi":"rukous on uskovan sydämen puhetta Jumalalle","en":"prayer is the speech of a believing heart with God"},{"fi":"runsaasti; yltäkyllin","en":"abundantly; plenty"},{"fi":"runsaus; yltäkylläisyys","en":"abundance"},{"fi":"ruoko","en":"reed"},{"fi":"ruoska; vitsa","en":"scourge; whip"},{"fi":"rutto; kulkutauti","en":"plague; pestilence"},{"fi":"ruumiin siunaus","en":"last rites; funeral service; burial service"},{"fi":"ruumiin tarpeet","en":"bodily needs"},{"fi":"ruumillistuma","en":"embodiment"},{"fi":"ruumis","en":"body"},{"fi":"ruumisarkku","en":"coffin"},{"fi":"ruumishuone","en":"mortuary"},{"fi":"ruumissaatto; hautauskulkue","en":"funeral procession"},{"fi":"Ruutin kirja (VT)","en":"book of Ruth"},{"fi":"ryyppy","en":"drink"},{"fi":"saada elävä kristillisyys","en":"receive the living Christianity"},{"fi":"saada jotakin uskosta; saada jotakin uskon kautta","en":"receive something through faith"},{"fi":"saada näkönsä takaisin","en":"receive again one's sight"},{"fi":"saada valtaa","en":"gain power"},{"fi":"saalis; sotasaalis","en":"loot; spoils"},{"fi":"saarna","en":"sermon"},{"fi":"saarnaaja; julistaja","en":"preacher"},{"fi":"saarnakumppani; saarnaveli","en":"fellow preacher"},{"fi":"saarnata","en":"preach"},{"fi":"saarnatauti","en":"preaching sickness"},{"fi":"saarnavirka","en":"preacher's office"},{"fi":"Saaronin kukkanen; Saaronin lilja","en":"lily of Sharon; rose of Sharon"},{"fi":"saasta","en":"filth"},{"fi":"saastainen","en":"defiled; filthy"},{"fi":"saastainen henki","en":"unclean spirit"},{"fi":"saastaisuus","en":"filthiness; uncleanness"},{"fi":"saastua","en":"become filthy"},{"fi":"saastuttaa (mieli)","en":"defile (mind)"},{"fi":"saastuttaa (ruumis)","en":"defile (body)"},{"fi":"saatana; perkele","en":"devil; satan"},{"fi":"saatanallinen","en":"satanic; devilish"},{"fi":"saatella; saattaa","en":"escort; see one off"},{"fi":"saattaja","en":"escort; companion"},{"fi":"saattoväki (hautajaisvieraat)","en":"funeral guests"},{"fi":"saavuttaa","en":"achieve; reach; attain"},{"fi":"sadanpäämies","en":"centurion"},{"fi":"saddukeus","en":"sadducee"},{"fi":"sai armon uskoa","en":"received the grace to believe"},{"fi":"saita","en":"stingy; miserly"},{"fi":"saituus","en":"stinginess; miserliness"},{"fi":"Sakarja","en":"Zechariah"},{"fi":"Sakarjan kirja (VT)","en":"book of Zechariah"},{"fi":"sakasti; sakaristo","en":"sacristy; vestry"},{"fi":"sakramentti","en":"sacrament"},{"fi":"salaisuus","en":"secret"},{"fi":"salakavala","en":"cunning; insidious"},{"fi":"Salomo","en":"Solomon"},{"fi":"Salomon Korkea Veisu: Laulujen Laulu (VT)","en":"Song of Solomon"},{"fi":"Salomon Saarnaaja; Saarnaaja (VT)","en":"Ecclesiastes; The Preacher"},{"fi":"Salomon Sananlaskut; Sananlaskut (VT)","en":"Proverbs (of Salomon)"},{"fi":"samaa sukupuolta olevien suhteet; homoseksuaaliset suhteet","en":"homosexual relationships; relationships with same sex"},{"fi":"saman tunnustuksen alla","en":"under the same confession"},{"fi":"Samaria","en":"Samaria"},{"fi":"samarialainen","en":"Samaritan"},{"fi":"sammumaton","en":"unquenchable"},{"fi":"sammuttaa","en":"quench; extinguish"},{"fi":"sammuttaa ruman tuliset nuolet (Ef.6:16)","en":"quench all the fiery darts of the wicked (Eph. 6:16)"},{"fi":"Samuel (I-II Samuelin kirja)","en":"Samuel (I-II book of)"},{"fi":"sana ottaa kiinni","en":"word takes a hold of one"},{"fi":"sana tulee kohti rintaa","en":"word comes toward ones own breast"},{"fi":"sanajumalanpalvelus (ilman ehtoollista)","en":"church service without the Lord's supper"},{"fi":"sanan kuuleminen","en":"hearing of the word"},{"fi":"sanan tekijä (Jaak. 1:23)","en":"doer of the word"},{"fi":"sanankuulija","en":"hearer of the word"},{"fi":"sanansaattaja; lähetti; airut","en":"messenger; herald"},{"fi":"sanoma","en":"tidings; message"},{"fi":"sanomaton","en":"unspeakable"},{"fi":"sanomattomin huokauksin (Room.8:26)","en":"with unutterable groanings; with groanings which cannot be uttered (Rom 8:26)"},{"fi":"sappi","en":"bile; gall"},{"fi":"Sardee; Sardi","en":"Sardis"},{"fi":"satakieli","en":"nightingale"},{"fi":"satoi tulta ja tulikiveä (Luuk. 17:29)","en":"it rained fire and brimstone"},{"fi":"sattuma","en":"coincidence; chance"},{"fi":"satuloida aasi","en":"saddle an ass"},{"fi":"satuttaa","en":"hurt; injure"},{"fi":"sauva","en":"rod; staff"},{"fi":"savi","en":"clay"},{"fi":"saviastia; saviruukku","en":"pot of clay; vessel of clay; crock"},{"fi":"savisilmät","en":"mortal eyes; fleshly eyes"},{"fi":"Se ei kuulu vanhurskauttamiseen, vaan pyhitykseen.","en":"It pertains not to justification, but to sanctification."},{"fi":"se mieli se mieli","en":"It's the intent, or the mind that counts."},{"fi":"Se on täytetty! (Joh. 19:30)","en":"It is finished! (John 19:30)"},{"fi":"Se tulee uskon esteeksi.","en":"It becomes an obstacle to believing"},{"fi":"se, jolle Herra ei lue syntiä","en":"to whom the Lord counts not his iniquities"},{"fi":"Sebedeus","en":"Zebedee"},{"fi":"Sefanja; Sefanjan kirja (VT)","en":"Zephaniah (book of)"},{"fi":"seimi","en":"manger"},{"fi":"seisoa reunalla","en":"stand at the brink"},{"fi":"seisoa vastaan; olla vastaan (Ef. 6:11)","en":"stand against; resist (Eph 6:11)"},{"fi":"selittää raamattua","en":"expound the scripture"},{"fi":"selittää unia","en":"interpret dreams"},{"fi":"seppele","en":"wreath"},{"fi":"serafi","en":"seraphim"},{"fi":"setripuu","en":"cedar tree"},{"fi":"seuloa sieluja kuin nisuja; seuloa sieluja kuin viljaa (Luuk 22:31, Post 2:257)","en":"sift souls as wheat (Luke 22:31, IV Post 45)"},{"fi":"seurakunta","en":"congregation; church; parish"},{"fi":"seurakuntakokous","en":"church assembly"},{"fi":"seurakuntaoppi","en":"doctrine of the church; ecclesiology"},{"fi":"seurakuntatalo","en":"parish hall"},{"fi":"seurakuntavaltuusto","en":"parish council"},{"fi":"seurat","en":"meetings"},{"fi":"seuravieraat; seuraväki","en":"meeting guests"},{"fi":"sidottu","en":"bound"},{"fi":"sielu","en":"soul"},{"fi":"sielun pelastus","en":"salvation of soul"},{"fi":"sielun tuska; sielun hätä","en":"agony of soul; distress of soul"},{"fi":"sielunhoidolliset neuvot","en":"pastoral care counsels"},{"fi":"sielunhoitaja","en":"spiritual counsellor"},{"fi":"sielunhoito","en":"pastoral care"},{"fi":"sielunhätä","en":"distress of soul; agony of soul"},{"fi":"sieluntila","en":"soul condition; state of soul"},{"fi":"sielunvaellusoppi","en":"doctrine of reincarnation"},{"fi":"sielunvihollinen","en":"enemy of soul"},{"fi":"siemen; Aabrahamin siemen; jälkeläinen","en":"seed; Abraham's seed; offspring"},{"fi":"Siidon; Sidon","en":"Sidon"},{"fi":"Siilas","en":"Silas"},{"fi":"Siinain vuori","en":"Mount Sinai"},{"fi":"Siionin muuri","en":"wall of Zion"},{"fi":"Siionin vuori","en":"Mount Zion"},{"fi":"siirtää vuoria","en":"move mountains"},{"fi":"sikiö","en":"fetus"},{"fi":"sikojen rapa; sikojen ruoka (Luuk 15:16, 1938 käänn. palkohedelmät)","en":"husks that the swine eat (Luke 15:16); husks of the swine"},{"fi":"sillaton virta","en":"bridgeless river"},{"fi":"silmäin pyyntö (1. Joh.2:16)","en":"lust of the eyes (1. John 2:16)"},{"fi":"Simon kyreneläinen","en":"Simon a Cyrenian"},{"fi":"Simon Pietari","en":"Simon Peter"},{"fi":"simultaanitulkkaus","en":"simultaneous translation; simultaneous interpretation"},{"fi":"sinapinsiemen","en":"mustard seed"},{"fi":"sinnikkyys; kärsivällisyys","en":"endurance; perseverance"},{"fi":"sinnikkyys; peräänantamattomuus","en":"importunity"},{"fi":"Sinun vitsasi ja sauvasi minua lohduttavat. (Ps.23:4)","en":"thy rod and thy staff they comfort me (Ps. 23:4)"},{"fi":"sisarukset","en":"brothers and sisters"},{"fi":"siskot","en":"sisters"},{"fi":"sisäinen ihminen","en":"inward man"},{"fi":"sisäinen turmelus; sisällinen turmelus","en":"indwelling corruption; inner corruption"},{"fi":"sisäinen; sisällinen","en":"inner; internal; inward"},{"fi":"sitoa katumaton synteihinsä","en":"bind an impenitent one in his sins"},{"fi":"sitoumus","en":"commitment"},{"fi":"siunailla (päivitellä, voivotella)","en":"bemoan; complain"},{"fi":"siunailla (sadatella; lausua turhaan Jumalan nimeä)","en":"take God's name in vain (swearing)"},{"fi":"siunata","en":"bless"},{"fi":"siunata vainaja","en":"perform last rites"},{"fi":"siunattu","en":"blessed"},{"fi":"siunaukseksi","en":"for blessing"},{"fi":"siunauksellinen","en":"blessed"},{"fi":"siunaus","en":"blessing"},{"fi":"siunaustilaisuus","en":"funeral service"},{"fi":"siveydellä ja pelolla (Hepr. 12:28)","en":"with reverence and godly fear (Hebr. 12:28)"},{"fi":"siveys; hyve","en":"meekness; virtue"},{"fi":"siveä; hiljainen; sävyisä","en":"meek; mild; gentle"},{"fi":"siveä; hyveellinen; puhdas","en":"chaste; meek; virtuous"},{"fi":"siveät huorat","en":"virtuous harlots"},{"fi":"Sodoma","en":"Sodom"},{"fi":"soimata","en":"blame; rebuke; scold"},{"fi":"sokaista silmät","en":"blind one's eyes; make blind"},{"fi":"solmia avioliitto","en":"join in matrimony; unite in matrimony; join in wedlock; unite in wedlock; join in marriage"},{"fi":"sopia (tehdä sovinto)","en":"agree; settle; become reconciled"},{"fi":"sopia, olla sopiva","en":"befit"},{"fi":"sopimaton","en":"inappropriate; unfitting"},{"fi":"sopusointu; yksimielisyys","en":"harmony; onemindedness; unity; accord; concord"},{"fi":"sormus","en":"ring"},{"fi":"sorto","en":"oppression; tyranny"},{"fi":"sota","en":"war"},{"fi":"sota ja kilvoitus","en":"battle and strife"},{"fi":"sota ja taistelu","en":"war and battle"},{"fi":"sota-aseet; sota-asu; taisteluvarustus","en":"armor; weapons"},{"fi":"sotasankari","en":"war hero"},{"fi":"sotia syntiä vastaan","en":"battle agains sin"},{"fi":"sotia; taistella","en":"battle; fight"},{"fi":"sovelias; kelvollinen (ihminen)","en":"acceptable; worthy"},{"fi":"sovelias; sopiva; kelvollinen; otollinen (asia)","en":"proper; befitting; appropriate"},{"fi":"sovi nopeasti riitaveljes kanssa (Matt. 5:25)","en":"agree with thine adversary quickly"},{"fi":"sovinto; sovitus (synnin)","en":"reconciliation"},{"fi":"sovintosaarna","en":"word of reconciliation"},{"fi":"sovintouhri","en":"offering of atonement; sacrifice of reconciliation"},{"fi":"sovintoveri","en":"blood of reconciliation; reconciling blood"},{"fi":"sovittaa (rikkomus)","en":"reconcile; atone; expiate"},{"fi":"sovittaa itsensä maailman muodon jälkeen (mukaan) (Room 12:2)","en":"be conformed to this world (Rom 12:2)"},{"fi":"Sovittaja (Jeesus)","en":"Consiliator; Reconciler; Redeemer"},{"fi":"sovittelija; välimies; välittäjä (Hepr 9:15)","en":"mediator; conciliator"},{"fi":"spitaali; pitaali; lepra","en":"leprosy"},{"fi":"spitaalinen; pitaalinen","en":"leper; leprous"},{"fi":"steeniläiset; steeniläisyys (herätysliike)","en":"steeniläiset group; \"Sten Johansson\" group"},{"fi":"sudenpenikka; hukan penikka","en":"wolf-whelp"},{"fi":"suhde","en":"relationship"},{"fi":"suitset","en":"rein"},{"fi":"suitsevainen kynttilän sydän","en":"smoking flax; smoldering flax; smoking candlewick; flickering candlewick"},{"fi":"suitsevaista kynttilän sydäntä Hän ei sammuta","en":"smoking flax shall he not quench (Matt.12:20)"},{"fi":"suitsuke","en":"incense"},{"fi":"suku; sukukunta","en":"relationship; kindred"},{"fi":"sukupolvi","en":"generation"},{"fi":"sukupuoli","en":"gender"},{"fi":"sukupuoli- (adj.)","en":"sexual"},{"fi":"sulhanen; ylkä","en":"bridegroom"},{"fi":"suloinen","en":"sweet"},{"fi":"sumentaa","en":"dim; blur"},{"fi":"suntio","en":"usher; sexton; beadle; verger"},{"fi":"suoda heille lepo","en":"grant them rest"},{"fi":"suoda; sallia (jos Jumala suo)","en":"allow (if God allows; God willing)"},{"fi":"suoja","en":"shelter; protection"},{"fi":"suojasää","en":"thaw; mild weather"},{"fi":"suojella","en":"shelter; protect; guard"},{"fi":"suojelusenkeli","en":"guardian angel"},{"fi":"suolan maku","en":"savour of salt; savor of salt"},{"fi":"suolapatsas (1. Moos 19:26)","en":"pillar of salt (Gen. 19:26)"},{"fi":"suopea; armollinen","en":"propitious; gracious"},{"fi":"surkea; viheliäinen; raukka","en":"wretched; pitiful"},{"fi":"surra","en":"grieve"},{"fi":"surra syntejään","en":"grieve one's sins"},{"fi":"suru ja epätoivo","en":"grief and despair"},{"fi":"surut ja ilot (elämän)","en":"joys and sorrows (of life)"},{"fi":"suruton","en":"sorrowless"},{"fi":"suruton syntinen","en":"sorrowless sinner"},{"fi":"suruttomuus","en":"sorrowlessness"},{"fi":"susi","en":"wolf"},{"fi":"suullisesti","en":"by word; orally; verbally"},{"fi":"suunanto (suudelma)","en":"kiss"},{"fi":"suunnitella perhettä","en":"plan one's family"},{"fi":"Suuri Armahtaja","en":"Great Benefactor"},{"fi":"suuri ehtoollinen","en":"great supper"},{"fi":"suuri lauma kristityitä","en":"great flock of Christians"},{"fi":"suvaita","en":"tolerate"},{"fi":"suvaitsematon","en":"intolerant"},{"fi":"suvaitsevainen","en":"tolerant"},{"fi":"sydämellinen","en":"hearty; heartfelt"},{"fi":"sydämellinen huolenpito","en":"heartfelt caretaking"},{"fi":"sydämen yksinkertaisuudessa (Kol 3:22)","en":"in singleness of heart (Col 3:22)"},{"fi":"sydämetön","en":"heartless"},{"fi":"Sydän tuntuu riettaalta ja ilkeältä.","en":"Heart feels corrupted and evil"},{"fi":"sydäntäsärkevä","en":"heart breaking; heart wrenching"},{"fi":"synagoga","en":"synagogue"},{"fi":"synnillinen teko","en":"sinful deed"},{"fi":"synnillinen; syntinen (adj.)","en":"sinful"},{"fi":"synnin ies","en":"yoke of sin"},{"fi":"synnin kuorma","en":"burden of sin"},{"fi":"synnin orjuus","en":"captivity of sin; slavery of sin"},{"fi":"synnin palkka","en":"wages of sin"},{"fi":"synnin poispaneminen","en":"putting away sin"},{"fi":"synnin raskauttama sielu","en":"soul burdened by sin"},{"fi":"synnin tulva","en":"flood of sin"},{"fi":"synnin uni","en":"sleep of sin"},{"fi":"synninpäästö","en":"absolution; forgiveness of sins; remission of sins"},{"fi":"synninpäästö ei vaikuta itsestään ilman uskoa","en":"absolution (forgiveness of sins) without faith is ineffectual"},{"fi":"synnintunnustus","en":"confession of sin"},{"fi":"synnintunto","en":"conciousness of sin; knowledge of sin; contrition"},{"fi":"synnyttää","en":"give birth"},{"fi":"synnyttää lapsia kivulla (Gal 4:19)","en":"travail in birth (Gal 4:19)"},{"fi":"synnyttää usko","en":"bring forth faith; effect faith; beget faith"},{"fi":"synti","en":"sin"},{"fi":"synti tarttuu meihin; synti kietoo meidät","en":"sin besets us"},{"fi":"syntielämä","en":"sinful life"},{"fi":"syntien anteeksiantaminen","en":"forgiveness of sins"},{"fi":"syntien sovitus","en":"reconciliation (of sins)"},{"fi":"syntiinlankeemus","en":"Fall (of Man)"},{"fi":"syntikumppani","en":"partner in sin"},{"fi":"syntinen (ihminen)","en":"sinner"},{"fi":"syntisen lihan hahmossa (Room.8:3)","en":"in the likeness of sinful flesh"},{"fi":"syntisyys","en":"sinfulness"},{"fi":"syntisäkki","en":"pile of sin"},{"fi":"syntiturmelus","en":"corruption of sin"},{"fi":"syntiuhri","en":"sin offering"},{"fi":"syntivelka; synnin velka","en":"debt of sin"},{"fi":"syntyä eläväksi","en":"be born alive"},{"fi":"syrjäytynyt","en":"socially excluded; alienated"},{"fi":"sytyttää","en":"light; ignite; kindle"},{"fi":"syvällinen","en":"profound; deep"},{"fi":"syyllinen Kristuksen kärsimiseen","en":"guilty of Christ's suffering"},{"fi":"syyllinen; vikapää","en":"guilty"},{"fi":"syyllisyys","en":"guilt"},{"fi":"Syyria; Syria","en":"Syria"},{"fi":"syyttää","en":"accuse"},{"fi":"syytös","en":"accusation"},{"fi":"syö ja juo itselleen tuomion (1 Kor 11:29)","en":"eat and drink damnation to himself (1 Cor 11:29)"},{"fi":"syököön tästä leivästä ja juokoon tästä maljasta (1. Kor 11:28)","en":"let him eat of that bread, and drink of that cup (1 Cor. 11:28)"},{"fi":"säilyttää hengen yhteys rauhan siteen kautta (Ef. 4:3)","en":"keep the unity of the Spirit in the bond of peace (Eph. 4:3)"},{"fi":"säilyttää usko; säilyä uskossa","en":"preserve faith; remain in faith"},{"fi":"säilyä; olla tallella","en":"be kept; be preserved; be saved"},{"fi":"säkeistö (virren)","en":"verse (of hymn)"},{"fi":"säkissä ja tuhkassa","en":"in sackcloth and ashes"},{"fi":"särjetty henki","en":"broken spirit"},{"fi":"särjetty ruoko (Matt.12:20)","en":"bruised reed"},{"fi":"särjetty sydän; särkynyt sydän","en":"contrite heart; broken heart"},{"fi":"säädyllisyys (hyvätapaisuus)","en":"decency; modesty"},{"fi":"säädyttömyys","en":"indecency"},{"fi":"sääli","en":"pity; compassion"},{"fi":"sääliä","en":"have pity over; have compassion over"},{"fi":"sääntö","en":"rule; regulation"},{"fi":"säästäväisyys","en":"thriftiness"},{"fi":"sääty","en":"estate"},{"fi":"säätää laki","en":"pass a law; instate a law"},{"fi":"säätää; määrätä; järjestää","en":"ordain"},{"fi":"tahallaan; tarkoituksella","en":"deliberately; in purpose; intentionally; purposefully;"},{"fi":"tahto","en":"will"},{"fi":"tahto ja toimitus (Fil 2:13)","en":"to will and to do (Phil 2:13)"},{"fi":"taikausko","en":"superstition"},{"fi":"taipumus","en":"tendency; inclination"},{"fi":"taisteleva kirkko","en":"striving church"},{"fi":"taisteleva seurakunta","en":"striving congregation"},{"fi":"taistella","en":"strive; battle; fight"},{"fi":"taistelu","en":"strive; battle"},{"fi":"taivaallinen","en":"heavenly"},{"fi":"Taivaallinen Isä","en":"Heavenly Father"},{"fi":"Taivaallinen vanhin","en":"Heavenly Parent"},{"fi":"taivaallisen ilon esimaku","en":"foretaste of heavenly joy"},{"fi":"taivaan hääsali","en":"wedding chamber of heaven"},{"fi":"taivaan linnut","en":"fowls of the air"},{"fi":"taivaan portti","en":"gate of heaven"},{"fi":"Taivaan valtakunta","en":"Kingdom of Heaven"},{"fi":"taivaantie","en":"road to heaven"},{"fi":"taivaaseen astuminen","en":"ascension"},{"fi":"taivaaseen astumisen vuori","en":"mount of ascension"},{"fi":"taivaassa","en":"in heaven"},{"fi":"taivas","en":"heaven"},{"fi":"taivas avataan","en":"heaven is opened"},{"fi":"taivasosuus","en":"portion in heaven"},{"fi":"taivuttaa (tahtoon)","en":"bend; persuade; induce (to will)"},{"fi":"tallata; polkea","en":"trample; tread upon"},{"fi":"tallattu; poljettu","en":"trampled; trodden"},{"fi":"tallelle pantu; säästetty","en":"spared"},{"fi":"taloudenhoitajan toimi; huoneenhallitus","en":"stewardship"},{"fi":"taluttaa","en":"lead"},{"fi":"tanssia","en":"dance"},{"fi":"tapa (hyvä) (1.Kor.15:33)","en":"manner"},{"fi":"tapaninpäivä","en":"second day of Christmas; Boxing Day"},{"fi":"tapettu","en":"slain; killed"},{"fi":"tapettu Karitsa","en":"slain lamb"},{"fi":"tappio; häviö","en":"defeat"},{"fi":"tarpeet (ruumiilliset)","en":"needs (bodily)"},{"fi":"Tarso","en":"Tarsus"},{"fi":"tarttua (käteen)","en":"grasp; grip; take hold (by hand)"},{"fi":"tasavertainen; tasa-arvoinen","en":"equal"},{"fi":"tautivuode","en":"sickbed"},{"fi":"tavara; omaisuus (Luuk 15:12); aarre (Matt. 6:19)","en":"goods; substance (Luke 15:12); treasure (Matthew 6:19)"},{"fi":"Te rikastutatte meidän kokouksiamme","en":"You enrich our meetings"},{"fi":"teeskennellä","en":"fake; pretend"},{"fi":"teeskentely","en":"hypocrisy; pretending"},{"fi":"tehdä eläväksi","en":"make living; quicken; bring to life"},{"fi":"tehdä huorin","en":"commit adultery"},{"fi":"tehdä hyvää jollekin","en":"do good unto someone"},{"fi":"tehdä liitto","en":"make a covenant"},{"fi":"tehdä parannus synneistään","en":"make repentance"},{"fi":"tehdä parannusta (jostakin)","en":"repent of"},{"fi":"tehdä sydämestä","en":"do something from the heart"},{"fi":"tehdä syntiä","en":"commit sin"},{"fi":"tehdä syntiä armon päälle","en":"commit sin upon grace"},{"fi":"tehdä tahrattomaksi","en":"make spotless"},{"fi":"tehdä tili","en":"make an account; reckon"},{"fi":"tehdä tunnustekoja; tehdä ihmeitä","en":"perform miracles"},{"fi":"tehdä tyhjäksi","en":"bring to naught; undo"},{"fi":"tehdä vääryys; tehdä väärin","en":"wrong (v)"},{"fi":"tehtävä","en":"task; duty; mission"},{"fi":"teidän tähtenne vuodatettu","en":"shed for you"},{"fi":"teko","en":"act; deed"},{"fi":"tekopyhyys","en":"hypocrisies"},{"fi":"tekosynti","en":"committed sin; willful sin"},{"fi":"teloittaa","en":"execute"},{"fi":"teltta; katos","en":"shelter; tent"},{"fi":"temppeli","en":"temple"},{"fi":"temppelin esirippu","en":"veil of the temple"},{"fi":"temppelin harja (Matt. 4:5)","en":"pinnacle of the temple (Matt 4:5)"},{"fi":"teologi","en":"theologist"},{"fi":"teologia; jumaluusoppi","en":"theology"},{"fi":"terveellinen oppi; terve oppi (Tit 1:9; Tit 2:1 ym.)","en":"sound doctrine"},{"fi":"terveellinen puhe; terve puhe (Tit 2:8)","en":"sound speech"},{"fi":"tervehdys","en":"greeting"},{"fi":"Tessalonika","en":"Thessalonica"},{"fi":"tessalonikalaiset (kirje tessalonikalaisille)","en":"Thessalonians (epistle to)"},{"fi":"testamentti (liitto)","en":"testament"},{"fi":"teurastaa","en":"slaughter (v)"},{"fi":"teurastus","en":"slaughter (n)"},{"fi":"tiainen","en":"titmouse; chickadee"},{"fi":"tie","en":"road; way"},{"fi":"tiellä ja matkalla","en":"on the way and journey"},{"fi":"tieto katoaa (1 Kor 13:8)","en":"knowledge shall vanish away (1 Cor 13:8)"},{"fi":"tietoinen; valveutunut","en":"conscious"},{"fi":"tietoisesti","en":"consciously"},{"fi":"tietämättömyys","en":"ignorance; unawareness (of)"},{"fi":"tietämätön","en":"ignorant; unaware (of)"},{"fi":"Tiitus (kirje Tiitukselle)","en":"Titus (epistle to)"},{"fi":"tikapuut","en":"ladder"},{"fi":"tilinteko","en":"accounting; reckoning"},{"fi":"Timoteus (kirje Timoteukselle)","en":"Timothy (epistle to)"},{"fi":"tinkiä","en":"bargain; compromise; dicker"},{"fi":"todistaa (anteeksi)","en":"testify (sins forgiven)"},{"fi":"todistaa (osoittaa, näyttää)","en":"bear witness; witness (indicate, show)"},{"fi":"todistaja","en":"witness"},{"fi":"todistus","en":"testimony"},{"fi":"todistusten joukko","en":"cloud of witnesses"},{"fi":"toimeentuleva tila","en":"self reliant condition"},{"fi":"toimelias","en":"prudent"},{"fi":"toivo","en":"hope"},{"fi":"toivo ei anna häpeään tulla.(Room.5:5)","en":"hope maketh not ashamed (Rom. 5:5)"},{"fi":"toivon ankkuri","en":"anchor of hope"},{"fi":"toivon lippu","en":"flag of hope"},{"fi":"toivon perustus","en":"foundation of hope"},{"fi":"toivottomuus","en":"hopelessness"},{"fi":"tomu (kuolleen)","en":"dust (remains of a deceased)"},{"fi":"tomumaja (elävän ihmisen ruumis)","en":"abode of clay; tabernacle of clay (living person's body)"},{"fi":"torvi","en":"horn; trumpet"},{"fi":"totella käskyä; totella lakia","en":"obey the commandment; obey the law"},{"fi":"totinen (vakava)","en":"grave; serious; solemn; sincere"},{"fi":"totinen katumus","en":"true penitence"},{"fi":"totinen parannus","en":"true repentance"},{"fi":"totinen perustus","en":"true foundation"},{"fi":"totisesti","en":"verily; truly"},{"fi":"totiset sielut","en":"true hearted souls"},{"fi":"tottelematon","en":"disobedient"},{"fi":"tottelemattomuus","en":"disobedience"},{"fi":"totuus","en":"truth"},{"fi":"tuhatvuotinen valtakunta","en":"thousand-year kingdom"},{"fi":"tuhka","en":"ash; ashes"},{"fi":"tuhlaajapoika","en":"prodigal son"},{"fi":"tukahduttaa","en":"choke"},{"fi":"tukahduttaa vanhaa ihmistä","en":"put off the old man; suffocate the old man"},{"fi":"tuleva sukupolvi","en":"coming generation"},{"fi":"tulikivi","en":"brimstone"},{"fi":"tulkata (kääntää)","en":"interpret; translate"},{"fi":"tulkki (kääntäjä)","en":"interpreter; translator"},{"fi":"tulla lihaksi","en":"become flesh"},{"fi":"tulla liikutuksiin","en":"become moved"},{"fi":"tulla totuuden tuntoon","en":"come to the knowledge of the truth"},{"fi":"tulla uskoon","en":"come to faith"},{"fi":"tunnollinen","en":"conscientious"},{"fi":"tunnustaa (usko; synti)","en":"confess (sin, faith)"},{"fi":"tunnustaa itsensä syylliseksi","en":"plead guilty"},{"fi":"tunnustaa uskonsa Kristukseen","en":"confess one's faith upon Christ"},{"fi":"tunnustaa; myöntää","en":"admit; affirm"},{"fi":"tunnustakaa toisillenne syntinne","en":"confess sins to each other"},{"fi":"tunnustaminen; tunnustus","en":"confession"},{"fi":"tunnustuskirjat","en":"Book of Concord; Concordia; credal documents"},{"fi":"tuntea hyvää Jumalasta","en":"experience the goodness of God"},{"fi":"tuntea itsensä","en":"know oneself"},{"fi":"tuntea syntisyytensä","en":"know one's sinfulness"},{"fi":"tuntemiset; tunteet","en":"feelings"},{"fi":"Tunto on paksumpi kuin härän vuota (PI-III: 31, 190); nautahärän vuota (P1964: 27)","en":"Conscience is thicker than the hide of an ox (NP: 7)"},{"fi":"tuntomerkki","en":"sign"},{"fi":"tuoda kiitos","en":"convey thanks; express thanks"},{"fi":"tuomari","en":"judge"},{"fi":"Tuomarien kirja","en":"book of Judges"},{"fi":"tuomio","en":"condemnation; judgement"},{"fi":"tuomioistuin","en":"judgement seat"},{"fi":"tuomiopäivä","en":"day of judgement; judgement day"},{"fi":"tuomiosunnuntai (kirkkovuoden viimeinen sunnuntai Suomessa)","en":"Judgement Sunday (last Sunday of church year in Finland)"},{"fi":"tuomita","en":"condemn; judge; convict"},{"fi":"tuomittu tila","en":"condemned condition"},{"fi":"tuonela","en":"underworld (hell)"},{"fi":"tuore puu","en":"green tree"},{"fi":"tuottaa itselleen Jumalan tuomion","en":"bring God's condemnation upon oneself"},{"fi":"turha vaiva","en":"vain toil"},{"fi":"turha voitto; väärä voitto","en":"filthy lucre"},{"fi":"turha; tarpeeton","en":"vain; unnecessary; futile"},{"fi":"turhaan","en":"in vain; futilely"},{"fi":"turhamainen","en":"vain"},{"fi":"turhamaisuus; turhuus","en":"vanity"},{"fi":"turhuuden markkinat","en":"vanity fair"},{"fi":"turmella","en":"corrupt"},{"fi":"turmella maa","en":"cumber the ground; corrupt the ground"},{"fi":"turmeltua","en":"become corrupted; corrupt oneself"},{"fi":"turmeltumaton","en":"unperishable"},{"fi":"turmeltunut","en":"corrupt; perishing"},{"fi":"turmeltunut liha","en":"corrupt flesh"},{"fi":"turmeltunut luonto (ihmis-)","en":"corrupted nature (of man)"},{"fi":"turmeluksen orjuus","en":"bondage of corruption"},{"fi":"turmeluksen pilkkakaupunki","en":"city of corruption; city of derision"},{"fi":"turmelus","en":"corruption"},{"fi":"turva","en":"security; shelter; refuge"},{"fi":"turvallinen","en":"safe; secure"},{"fi":"turvan ja suojan paikka","en":"place of shelter and refuge"},{"fi":"turvapaikka","en":"place of refuge"},{"fi":"turvassa","en":"safe; in refuge"},{"fi":"turvata Jumalaan","en":"trust in God"},{"fi":"turvata tekoihin; turvautua tekoihin","en":"trust in one's merits; trust in one's deeds"},{"fi":"turvata; luottaa","en":"trust"},{"fi":"turvaton","en":"without refuge; insecure"},{"fi":"tuska; kärsimys; ahdistus","en":"pain; anguish; agony; suffering"},{"fi":"tutkia (itseään)","en":"examine (oneself)"},{"fi":"tutkia (raamattua)","en":"study (Bible)"},{"fi":"tutkistelemus","en":"examination"},{"fi":"tyhmät neitseet","en":"foolish virgins"},{"fi":"tyly; töykeä","en":"unkind; rude; brusque"},{"fi":"tyydyttää; täyttää","en":"fulfill; satisfy"},{"fi":"tyyni; hiljainen","en":"calm; quiet"},{"fi":"tyyntyä","en":"calm down"},{"fi":"Tyyro; Tyro","en":"Tyre"},{"fi":"tyytymätön","en":"displeased; dissatisfied"},{"fi":"tyytyväinen","en":"satisfied; content; contented"},{"fi":"työkaveri; työtoveri (maallinen)","en":"coworker; workmate"},{"fi":"työmaa; työkenttä","en":"work field"},{"fi":"työntekijä","en":"laborer"},{"fi":"työntää keihäs kylkeen; lävistää kylki","en":"pierce one's side"},{"fi":"työtoveri; työkumppani (kristillisyyden)","en":"fellow laborer (in Christianity)"},{"fi":"työtätekevät ja raskautetut (Matt 11:28)","en":"all that labour and are heavy laden (Mat. 11:28)"},{"fi":"työväline (Jumalan)","en":"medium; tool (of God)"},{"fi":"tähkä","en":"ear of corn"},{"fi":"tähti","en":"star"},{"fi":"tähtikuvio","en":"constellation"},{"fi":"tällä viimeisellä etsikon ajalla","en":"at this last period of visitation"},{"fi":"Tämä ei ole sellainen kristillisyys, joka vaatii tekoja.","en":"This is not a christianity that demands works."},{"fi":"täydellinen","en":"perfect"},{"fi":"täydellisten vanhurskasten henget (Hepr 12:23)","en":"spirits of just men made perfect (Hebr 12:23)"},{"fi":"täydellisyys alkaa","en":"perfection begins"},{"fi":"täynnä Pyhää Henkeä","en":"filled with the Holy Ghost"},{"fi":"täyttymys","en":"fulfilment"},{"fi":"täyttää (laki)","en":"fulfill (law)"},{"fi":"uhrata","en":"sacrifice"},{"fi":"uhrattu","en":"sacrificed"},{"fi":"uhrautuva","en":"self-sacrificing; unselfish"},{"fi":"uhri","en":"offering; sacrifice"},{"fi":"uhrialttari","en":"altar of sacrifice"},{"fi":"uhriarkku (Mark. 12;41)","en":"treasury; sacrificial treasury"},{"fi":"uhrieläin","en":"sacrificial animal"},{"fi":"uhrijumalanpalvelus","en":"sacrificial worship of God"},{"fi":"ulkoinen","en":"outward"},{"fi":"ulkoinen esikuva; ulkonainen esikuva","en":"outward example"},{"fi":"ulkokullainen (adj.)","en":"hypocritical"},{"fi":"ulkokultaisuus","en":"hypocrisy"},{"fi":"ulkonainen elämä","en":"outward life"},{"fi":"ulkonainen ihminen","en":"outward man"},{"fi":"ulkonaisesti","en":"outwardly"},{"fi":"ulosvuotanut sovintoveri","en":"outshed blood of reconciliation"},{"fi":"ummikko","en":"monolingual person"},{"fi":"uneliaisuus","en":"drowsiness"},{"fi":"unohdan ne kuin takaperin ovat (Fil. 3:14 1776); unohdan sen mikä on takana (Fil. 3:14 1938); unohdan menneet asiat","en":"I forget those things which are behind (Phil. 3:13)"},{"fi":"upottaa; hukuttaa (vanhaa ihmistä)","en":"submerge; drown (the old man)"},{"fi":"upotus","en":"submersion"},{"fi":"uppiniskainen","en":"obstinate; stubborn"},{"fi":"urut","en":"organ"},{"fi":"usko virkistyy","en":"faith is refreshed"},{"fi":"usko; luottamus","en":"faith"},{"fi":"usko; uskomus","en":"belief"},{"fi":"uskoa","en":"believe"},{"fi":"uskoa rohkaistulla sydämellä","en":"believe with an encouraged heart"},{"fi":"uskolla omistaa","en":"own by faith"},{"fi":"uskollinen","en":"faithful"},{"fi":"uskomme Hänen pyhään sanaansa","en":"we believe in His holy word"},{"fi":"uskon alkaja ja päättäjä","en":"author and finisher of faith"},{"fi":"uskon asiat","en":"matters of faith"},{"fi":"uskon este","en":"hindrance of faith"},{"fi":"uskon hedelmät","en":"fruits of faith"},{"fi":"uskon kappale","en":"article of faith"},{"fi":"uskon kilpi","en":"shield of faith"},{"fi":"uskon kilvoitus","en":"fight of faith; strife of faith"},{"fi":"uskon liekki","en":"flame of faith"},{"fi":"uskon sankari","en":"hero of faith"},{"fi":"uskon tunnustaja","en":"confesser of faith"},{"fi":"uskon öljy","en":"oil of faith"},{"fi":"uskonnollinen","en":"religious"},{"fi":"uskonnollisuus","en":"religiousness"},{"fi":"uskonnonvapaus; uskonvapaus","en":"freedom of religion"},{"fi":"uskonoppi","en":"doctrine of faith; dogmatics"},{"fi":"uskonpuhdistaja","en":"reformer"},{"fi":"uskonpuhdistus","en":"reformation"},{"fi":"uskonrohkeus","en":"boldness of faith"},{"fi":"uskonsota (pyhä sota)","en":"holy war; religious war; jihad"},{"fi":"uskontunnustus; Apostolinen uskontunnustus","en":"creed; Apostolic creed; confession of faith"},{"fi":"uskonvahvistus","en":"strengthening of faith"},{"fi":"uskonvanhurskauden sinetti (Room 4:11 1938 käännös)","en":"seal of the righteousness of the faith (Rom. 4:11)"},{"fi":"uskonystävä","en":"friend in faith"},{"fi":"uskoontulo","en":"coming to faith"},{"fi":"uskoton (ei uskollinen)","en":"unfaifhful"},{"fi":"uskoton (ei uskova henkilö)","en":"unbeliever"},{"fi":"uskova; uskovainen","en":"believer; believing"},{"fi":"uudelleen synnyttää","en":"regenerate"},{"fi":"uuden testamentin välimiehen tykö","en":"to the mediator of the new covenant"},{"fi":"uudensyntymisen peso (Tit.3:5)","en":"washing of regeneration"},{"fi":"uudenvuodenpäivä","en":"New Year's Day"},{"fi":"uudessa elämässä vaeltaa (Room 6:4)","en":"walk in newness of life"},{"fi":"uudestikastaja","en":"anabaptist"},{"fi":"uudestisyntyminen; uusi syntyminen","en":"regeneration; new birth"},{"fi":"uudestisyntynyt","en":"born again; regenerated"},{"fi":"uudestisyntyä; syntyä uudesti","en":"be born again; become regenerated"},{"fi":"uudistaa; virvoittaa (tehdä uudeksi)","en":"renew; revive"},{"fi":"uudistua","en":"be renewed"},{"fi":"uupumaton","en":"untiring; tireless"},{"fi":"uupunut; väsynyt","en":"weary; tired"},{"fi":"uusi ihminen","en":"new man"},{"fi":"uusi liitto","en":"new covenant"},{"fi":"uusi testamentti","en":"new testament"},{"fi":"uusiheräys; uusheränneet","en":"Reawakening; Reawakenists"},{"fi":"uuvuttava; väsyttävä","en":"tiring; wearying"},{"fi":"vaara","en":"danger"},{"fi":"vaarallinen","en":"dangerous"},{"fi":"vaate; puku","en":"garb; garment; raiment; robe"},{"fi":"vaatijan sauva; käskijän sauva (Jes 9:4)","en":"rod of his oppressor"},{"fi":"vaatimattomuus; yksinkertaisuus","en":"simplicity"},{"fi":"vaeltaa synnin poispanijana","en":"walk, putting away sin"},{"fi":"vaeltaa totuudessa","en":"travel in truth"},{"fi":"vaeltaa visusti; vaeltaa tarkasti (Ef. 5:15)","en":"walk circumspectly; walk carefully (Eph. 5:15)"},{"fi":"vaeltaa yhden mitan jälkeen (Fil.3:16)","en":"walk by the same rule (Phil.3:16)"},{"fi":"vaeltaa; taivaltaa","en":"journey; travel; wander"},{"fi":"vahingoittaa","en":"harm"},{"fi":"vahinko","en":"harm; damage; accident"},{"fi":"vahvistaa (antaa voimaa)","en":"strengthen"},{"fi":"vahvistaa; varmentaa","en":"confirm"},{"fi":"vahvistua (saada voimaa)","en":"be strengthened"},{"fi":"vaihtokauppa","en":"exchange; trade"},{"fi":"vaikeroida; voihkia","en":"groan"},{"fi":"vaikuttaa","en":"affect; influence"},{"fi":"vaikutukset","en":"effects"},{"fi":"vaillinaisuus; puuttuvaisuus","en":"lacking; imperfection"},{"fi":"Vaimon siemen on rikki polkeva käärmeen pään ja käärme on pistävä häntä kantapäähän (1. Moos. 3:15)","en":"Woman's seed shall bruise the serpent's head, and the serpent shall bruise his heel. (Gen 3:15)"},{"fi":"vainaja; edesmennyt","en":"deceased"},{"fi":"vaino","en":"persecution"},{"fi":"vainoaja","en":"persecutor"},{"fi":"vainolainen; vihollinen","en":"foe; enemy"},{"fi":"vainota","en":"persecute"},{"fi":"vaiva; kärsimys; tuska","en":"tribulation; trouble; affliction"},{"fi":"vaivata","en":"afflict; bother; trouble"},{"fi":"vaivattu","en":"troubled"},{"fi":"vaivattu omatunto","en":"troubled conscience"},{"fi":"vajaa lakkaa (1.Kor.13:10)","en":"imperfection ends"},{"fi":"vakan alla","en":"under a bushel"},{"fi":"vakavuus","en":"seriousness"},{"fi":"vakuuttunut","en":"assured"},{"fi":"vakuutus; varmistus; varmuus","en":"assurance"},{"fi":"vala","en":"oath; vow"},{"fi":"valaista; ylösvalaista (vanh.)","en":"enlighten"},{"fi":"valaistus; ylösvalaistus (vanh.)","en":"enlightenment"},{"fi":"valehdella","en":"lie"},{"fi":"valehtelija","en":"liar"},{"fi":"valeleminen; valelu (kastelu vedellä)","en":"watering"},{"fi":"valhe (valehteleminen)","en":"lie"},{"fi":"valheellisuus; epätotuus","en":"falsehood"},{"fi":"valita (jhnkn virkaan)","en":"choose; select; elect"},{"fi":"valittaa (syntejä)","en":"complain (sins)"},{"fi":"valittu","en":"elect"},{"fi":"valittu ase","en":"selected tool"},{"fi":"valittu suku","en":"chosen generation"},{"fi":"valittujen lasten henki (Room 8:15)","en":"spirit of adoption; spirit of elect children"},{"fi":"valittujen lasten oikeus","en":"birthright of the elect children"},{"fi":"Valitusvirret (Jeremian, VT)","en":"Lamentations"},{"fi":"valkeuden enkeli","en":"angel of light"},{"fi":"valkeus; valo","en":"light"},{"fi":"valkoinen puku","en":"white raiment"},{"fi":"vallanhimo","en":"greed for power"},{"fi":"vallita (dominoida, olla määräävänä, olla vallalla)","en":"prevail (dominate, be in power)"},{"fi":"valmistaa sydän","en":"prepare the heart"},{"fi":"valta","en":"power; authority"},{"fi":"valtaistuin; istuin (Jumalan)","en":"throne (God's)"},{"fi":"valtakunta","en":"kingdom"},{"fi":"valtikka","en":"sceptre; scepter"},{"fi":"valtionkirkko","en":"state-church"},{"fi":"valvoa","en":"watch (over); keep watch"},{"fi":"valvomattomuus","en":"unwatchfulness"},{"fi":"valvominen","en":"vigilance; watchfulness"},{"fi":"valvomisen sunnuntai (kirkkovuoden viimeistä edellinen sunnuntai)","en":"Vigilance Sunday (second-to-last Sunday of church year in Finland)"},{"fi":"valvova; valpas","en":"vigilant; alert"},{"fi":"vanginvartija","en":"prisonguard"},{"fi":"vangittu","en":"prisoner; captive"},{"fi":"vanha aatami","en":"Old Adam"},{"fi":"vanha hapatus","en":"old leaven"},{"fi":"vanha ihminen","en":"old man"},{"fi":"vanha testamentti","en":"old testament"},{"fi":"vanhan aatamin hartaus","en":"zeal of old Adam"},{"fi":"vanhan aatamin metkut","en":"tricks of old Adam"},{"fi":"vanhassa aatamissa","en":"in old adam"},{"fi":"vanhempi; vanhin (isä tai äiti)","en":"parent"},{"fi":"vanhimmat (Lapin, kristillisyytemme)","en":"Elders (of Swedish Lappland, of our Christianity)"},{"fi":"vanhin","en":"elder"},{"fi":"vanhoillislestadiolaisuus; vanhoillislestadiolaiset; rauhanyhdistys","en":"Conservative Lestadianism; Conservative Laestadians; Lestadian Lutheran Church (USA); SRK group"},{"fi":"vanhurskas Jumala","en":"righteous God"},{"fi":"vanhurskas; oikeamielinen","en":"righteous; just"},{"fi":"vanhurskauden rintarauta; vanhurskauden haarniska","en":"breastplate of righteousness"},{"fi":"vanhurskauden sota-aseet","en":"armor of righteousness"},{"fi":"vanhurskaus (oikeamielisyys)","en":"righteousness"},{"fi":"vanhurskautettu","en":"justified"},{"fi":"vanhurskauttaa","en":"justify"},{"fi":"vanhurskauttaminen","en":"justification"},{"fi":"vanhurskauttaminen uskon kautta","en":"justification by faith"},{"fi":"vanhurskauttamisoppi","en":"doctrine of justification"},{"fi":"vanhuudenheikkous; raihnaisuus","en":"infirmity; senility"},{"fi":"vanhuus","en":"old age"},{"fi":"vankeus","en":"captivity; imprisonment"},{"fi":"vanki","en":"captive; prisoner"},{"fi":"vannoa","en":"swear; give oath"},{"fi":"vapaa laista","en":"free from the law"},{"fi":"vapahtaa","en":"save"},{"fi":"Vapahtaja","en":"Savior; Saviour"},{"fi":"vapauttaa","en":"free; release; liberate"},{"fi":"varas","en":"thief"},{"fi":"varastaa","en":"steal; purloin"},{"fi":"varjelkoon Herra meitä kaikkia","en":"may God protect us all"},{"fi":"varjella","en":"protect"},{"fi":"varjelus","en":"protection"},{"fi":"varkaus","en":"theft"},{"fi":"varmuus","en":"certainty"},{"fi":"varoitus","en":"warning"},{"fi":"vartija","en":"guard; sentinel; watchman"},{"fi":"vartiomiehen huuto; vartijan ääni","en":"sentinel cry; watchman cry"},{"fi":"vartiomies","en":"sentinel; watchman"},{"fi":"varustaa voimalla; pukea voimalla","en":"endue with power; empower"},{"fi":"varustautunut","en":"equipped; prepared"},{"fi":"varusteet","en":"equipment; provisions"},{"fi":"vastaanottaa armo","en":"receive grace; accept the grace..."},{"fi":"vastaansanoja","en":"opponent; opposer"},{"fi":"vastahakoisuus","en":"obstinacy"},{"fi":"vastaväite; ristiriita","en":"gainsaying"},{"fi":"vastoinkäyminen; vaikeus","en":"adversity; hardship; tribulation"},{"fi":"vastustaa perkeleen kavalia päällekarkaamisia; kestää perkeleen kavalat juonet (Ef 6:11)","en":"stand against the wiles of the devil (Eph 6:11)"},{"fi":"vastustaa; sotia vastaan","en":"resist"},{"fi":"vastustaja","en":"adversary; opponent"},{"fi":"vastustus","en":"resistance"},{"fi":"vastuullinen","en":"responsible"},{"fi":"vatsa; maha","en":"stomach; belly"},{"fi":"vaunut","en":"chariot"},{"fi":"vavista; väristä","en":"tremble; shudder"},{"fi":"vedenpaisumus","en":"flood"},{"fi":"vehnä","en":"wheat"},{"fi":"veisata","en":"sing hymns"},{"fi":"veljellinen rakkaus","en":"brotherly love"},{"fi":"veljeni vartija (1. Moos. 4:9)","en":"my brother's keeper (Gen. 4:9)"},{"fi":"veljeys","en":"brotherhood"},{"fi":"velkakirja","en":"book of debt"},{"fi":"velvollinen","en":"obligated; dutybound; responsible"},{"fi":"velvollisuudentunto","en":"sense of duty"},{"fi":"vereen asti","en":"unto blood"},{"fi":"verellä ostettu lauma (Jeesuksen verellä)","en":"flock purchased with the blood (of Jeesus)"},{"fi":"verenvuodatus","en":"bloodshed"},{"fi":"verenvuoto","en":"bleeding"},{"fi":"veri","en":"blood"},{"fi":"verikauneus","en":"bloody beauty"},{"fi":"verinen","en":"bloody"},{"fi":"verinen aura","en":"bloody plow"},{"fi":"verinen hiki vuotaa","en":"bloody sweat is flowing"},{"fi":"verinen lippu","en":"bloody banner"},{"fi":"verinen risti on velkakirjan päälle vedetty","en":"bloody cross has been drawn across the book of debt"},{"fi":"verinen viha","en":"bloody hatred"},{"fi":"veripunainen; veriruskea","en":"bloodred; crimson"},{"fi":"verisukulainen","en":"blood relative"},{"fi":"veriuhri","en":"blood sacrifice"},{"fi":"verkko","en":"net"},{"fi":"vertainen; veroinen","en":"peer; equal to"},{"fi":"vertaus","en":"parable"},{"fi":"vertauskuvallinen","en":"allegorical; symbolical"},{"fi":"vertavuotava","en":"bleeding"},{"fi":"vesa; taimi","en":"sapling"},{"fi":"vesipöhö; vesitauti (Luuk. 14:2)","en":"dropsy; hydropsy; edema (Luke 14:2)"},{"fi":"viallinen","en":"faulty; guilty"},{"fi":"viat ja puutokset","en":"faults and shortcomings"},{"fi":"viaton","en":"innocent"},{"fi":"viattomien lasten päivä (28.12)","en":"Holy Innocents' Day"},{"fi":"viattomuus","en":"innocence"},{"fi":"viekas perkele","en":"cunning devil"},{"fi":"viekas, ovela","en":"cunning; crafty; sly; wily"},{"fi":"vieraantunut","en":"alienated; estranged"},{"fi":"vieraanvarainen","en":"hospitable"},{"fi":"vietellä; houkutella","en":"seduce; tempt"},{"fi":"viettelys; houkutus; kiusaus","en":"temptation; enticement"},{"fi":"viettää ehtoollista","en":"celebrate communion"},{"fi":"viettää kokouksia","en":"keep meetings"},{"fi":"viha (suuttumus)","en":"hatred; anger; wrath"},{"fi":"vihamielinen","en":"hostile"},{"fi":"vihan malja","en":"vial of wrath"},{"fi":"vihata","en":"hate"},{"fi":"vihkiä (avioliittoon)","en":"marry; join in matrimony (to perform the marriage ceremony for)"},{"fi":"vihkiä papiksi","en":"ordain priest"},{"fi":"vihoitella","en":"be angered; hold a grudge"},{"fi":"vihollinen","en":"enemy; adversary"},{"fi":"vihollinen kääntää silmät nurin","en":"enemy turns the eyes inside out"},{"fi":"Vihollinen tulee lohikäärmeen hahmossa.","en":"enemy comes in the form of the dragon"},{"fi":"vihollisuus; vihanpito","en":"enmity"},{"fi":"viikunapuu","en":"fig tree"},{"fi":"viimeinen tuomio","en":"last judgement"},{"fi":"viinakauppias","en":"liquor merchant; whiskey merchant; whiskey peddler"},{"fi":"Viinikuurna; viinakuurna (1776); kuurna; (Jes. 63:2-3)","en":"winepress (Isa 63:2-3)"},{"fi":"viinimäki; viinitarha","en":"vineyard"},{"fi":"viinipuu; viinapuu (Biblia 1776)","en":"vine"},{"fi":"viinitarhan isäntä","en":"lord of the vineyard"},{"fi":"viinitarhuri","en":"keeper of the vineyard; husbandman"},{"fi":"viipyä (ylkä viipyi)","en":"tarry (bridegroom tarried)"},{"fi":"viisaat neitseet","en":"wise virgins"},{"fi":"viisas; neuvokas","en":"wise; prudent"},{"fi":"viisastella","en":"wise off; be a smart-aleck"},{"fi":"viisaus","en":"wisdom"},{"fi":"viittomatulkkaus","en":"sign language translation"},{"fi":"vika","en":"defect; fault"},{"fi":"vilja","en":"grain"},{"fi":"villihenki; hurmahenki","en":"wild spirit"},{"fi":"villitsijä","en":"agitator"},{"fi":"vilpitön","en":"sincere; unfeigned"},{"fi":"virheetön","en":"faultless; flawless"},{"fi":"virka (palvelustehtävä)","en":"office"},{"fi":"virkailija; oikeudenpalvelija; pyöveli (Luuk 12:58)","en":"officer"},{"fi":"virkistyä; virota (elpyä)","en":"revive; be refreshed"},{"fi":"virsi","en":"hymn"},{"fi":"virsikirja","en":"hymn book"},{"fi":"virvoittaa","en":"refresh; revive"},{"fi":"virvoittava lähde","en":"refreshing spring"},{"fi":"virvoitus","en":"refreshment"},{"fi":"viskain","en":"fan"},{"fi":"vitsa (kuritus-)","en":"rod; whip"},{"fi":"vitsaus","en":"plague; plight; blight"},{"fi":"vohla (vuohen poikanen)","en":"kid (of a goat)"},{"fi":"Voi maailmaa pahennusten tähden! (Matt 18:7)","en":"Woe unto the world because of offences!"},{"fi":"voide; voiteluöljy","en":"salve; ointment"},{"fi":"voidella kuninkaaksi","en":"anoint (as a king)"},{"fi":"voima","en":"power; strength"},{"fi":"voimaton","en":"powerless; weak"},{"fi":"voitollinen","en":"victorious"},{"fi":"Voitonruhtinas","en":"Prince of Victory"},{"fi":"voittaa","en":"overcome; gain; win"},{"fi":"voitto","en":"victory"},{"fi":"vuodattaa","en":"pour; shed"},{"fi":"vuohi; keituri","en":"goat"},{"fi":"vuohilauma","en":"goat herd"},{"fi":"vuorisaarna","en":"sermon on the mount"},{"fi":"vuosikymmen","en":"decade"},{"fi":"vuosisata","en":"century"},{"fi":"vuosituhat","en":"millennium"},{"fi":"vuotaa verta ja vettä (Joh. 19:34)","en":"shed blood and water"},{"fi":"vyötetty","en":"girded; girt"},{"fi":"vyöttäkää kupeet (1 Piet. 1:13)","en":"gird up the loins (1 Peter 1:13)"},{"fi":"vyöttää itsensä; vyöttää vaatteensa","en":"gird oneself; gird one's raiment"},{"fi":"väheksyä (aliarvostaa)","en":"disregard; despise; belittle; underestimate"},{"fi":"vähä katekismus","en":"small catechism"},{"fi":"vähäarvoinen; vähäpätöinen","en":"insignificant; lowly; simple"},{"fi":"vähän kilvoituksen perästä; lyhyen kilvoituksen jälkeen","en":"after a short strife"},{"fi":"vähäuskoinen","en":"one of little faith"},{"fi":"väittää vastaan; todistella","en":"argue against"},{"fi":"väkevä haarniskoitu (Luuk 11:21)","en":"strong man armed"},{"fi":"väkevä Jumala","en":"mighty God"},{"fi":"väkijuoma","en":"alcohol; liquor"},{"fi":"väkivalta","en":"violence"},{"fi":"välikappale","en":"medium"},{"fi":"välinpitämätön","en":"indifferent; unconcerned"},{"fi":"välttämätön; tarpeellinen","en":"necessary; needful"},{"fi":"välttää","en":"avoid; avert"},{"fi":"väsyneet luut","en":"weary bones"},{"fi":"väsynyt sielu","en":"weary soul"},{"fi":"väsyttävä","en":"wearisome; tiring"},{"fi":"väsyä; uupua","en":"get tired; wear out"},{"fi":"vääryys; epäoikeudenmukaisuus","en":"iniquity; injustice"},{"fi":"vääryys; epävanhurskaus","en":"unrighteousness"},{"fi":"väärä (epävanhurskas)","en":"false; wrong; unjust"},{"fi":"väärä huoneenhaltija; vilpillinen taloudenhoitaja","en":"unjust steward"},{"fi":"väärä kelvottomuus","en":"wrong unworthiness; false unworthiness"},{"fi":"väärä kunnia","en":"false honor"},{"fi":"väärä oppi","en":"false doctrine"},{"fi":"väärä tuomio","en":"false judgement"},{"fi":"väärä valvomapaikka","en":"wrong watchingplace"},{"fi":"väärä vanhurskaus","en":"false righteousness"},{"fi":"väärä varmuus","en":"false confidence"},{"fi":"väärä; epäaito","en":"false"},{"fi":"yhdistää (ihmisiä)","en":"unite (people)"},{"fi":"yhteinen kokous (Hepr 12:23)","en":"general assembly (Hebr 12:23)"},{"fi":"yhteinen rippi; yhteinen synnintunnustus; yleinen rippi","en":"general confession"},{"fi":"yhteinen rukous","en":"united prayer"},{"fi":"yhteisesti","en":"unitedly; commonly; jointly"},{"fi":"yhteiset kokoukset","en":"united meetings"},{"fi":"yhteys (pyhien)","en":"unity (of saints)"},{"fi":"yhteys (seurakunnassa)","en":"unity (in congregation)"},{"fi":"yhtyä; yhdistää","en":"unite"},{"fi":"yhtäläisyys opissa","en":"unity in doctrine"},{"fi":"yksi mieli","en":"one mind"},{"fi":"yksimielinen","en":"one-minded"},{"fi":"yksimielisyys","en":"one-mindedness"},{"fi":"yksimielisyys opissa, uskossa ja elämässä","en":"one-mindedness in doctrine, faith and life"},{"fi":"yksinkertainen","en":"simple"},{"fi":"yksinkertainen usko","en":"simple faith"},{"fi":"yksinkertaisella tavalla; yksinkertaisesti","en":"in a simple way"},{"fi":"yksinäinen matkustaja; yksinäinen vaeltaja","en":"solitary traveler"},{"fi":"yksityinen rippi","en":"private confession"},{"fi":"yleinen pappeus","en":"universal priesthood (priesthood of all believers)"},{"fi":"yleinen vanhurskauttaminen","en":"general justification"},{"fi":"ylenkatse; halveksunta","en":"despise"},{"fi":"ylentää; korottaa","en":"exalt"},{"fi":"yliluonnollinen","en":"paranormal"},{"fi":"ylimielinen; pilkallinen; ylenkatseellinen; halveksiva","en":"scornful; mocking; derisive"},{"fi":"ylimielisyys","en":"arrogance; pride; haughtiness"},{"fi":"ylimmäinen tuomari","en":"high judge"},{"fi":"Ylipaimen","en":"Chief Shepherd"},{"fi":"ylipappi; ylimmäinen pappi","en":"high priest; chief priest"},{"fi":"ylistetty","en":"praised"},{"fi":"ylistys; kiitos","en":"praise (v)"},{"fi":"ylistää","en":"exalt; laud; praise"},{"fi":"ylistää Herraa","en":"praise the Lord"},{"fi":"ylitse voimien; ylivoimainen (liian vaikea)","en":"beyond strength; overwhelming"},{"fi":"yljän huuto","en":"call of the bridegroom"},{"fi":"ylpeyden henki","en":"spirit of pride; spirit of arrogance"},{"fi":"ylpeys","en":"pride; arrogance"},{"fi":"ymmärrys","en":"understanding (n)"},{"fi":"ymmärtäväinen","en":"understanding (a)"},{"fi":"ympärileikata","en":"circumcise"},{"fi":"ympärileikattu","en":"circumcised"},{"fi":"ympärileikkaus","en":"circumcision"},{"fi":"yrttitarha; puutarha","en":"garden"},{"fi":"yösija; majapaikka","en":"lodging"},{"fi":"yövartio","en":"night watch"},{"fi":"äestää","en":"harrow"},{"fi":"älä koveta sydäntäsi; älä paaduta sydäntäsi","en":"harden not your heart"},{"fi":"äpärä (avioton lapsi)","en":"bastard (illegitimate child)"},{"fi":"ääneen","en":"audibly"},{"fi":"ääretön","en":"infinite; endless; boundless"},{"fi":"Öljymäki","en":"Mount of olives; Mount Olive"},{"fi":"öljypuu","en":"olive tree"},{"fi":"öylätti","en":"communion wafer"}];
+
+// State
+let round = 1;
+let queue = [];
+let currentIdx = 0;
+let currentWord = null;
+let revealed = false;
+let ratings = { easy: 0, medium: 0, hard: 0 };
+let wordRatings = {}; // index → rating
+
+const STORAGE_KEY = 'finnish_study_v1';
+const JSONBIN_KEY = '$2a$10$p7tQlHRv2yy6CpTUUoW49.x3UVl6ZLpz1LePzWLRNrJM/1XLJ8xry';
+const JSONBIN_API = 'https://api.jsonbin.io/v3/b';
+let binId = null; // set after first cloud save
+
+// --- localStorage helpers (fast local cache) ---
+function lsSave(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+function lsLoad() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+function lsClear() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+}
+
+// --- Cloud sync helpers ---
+function buildSaveData() {
+  return {
+    round,
+    currentIdx,
+    ratings,
+    wordRatings,
+    queueIdxs: queue.map(w => w.origIdx + ':' + (w._dup || 0))
+  };
+}
+
+async function cloudSave(data) {
+  try {
+    if (binId) {
+      // Update existing bin
+      await fetch(JSONBIN_API + '/' + binId, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': JSONBIN_KEY
+        },
+        body: JSON.stringify(data)
+      });
+    } else {
+      // Create new bin, store the id in localStorage for future updates
+      const res = await fetch(JSONBIN_API, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': JSONBIN_KEY,
+          'X-Bin-Name': 'finnish-study',
+          'X-Bin-Private': 'true'
+        },
+        body: JSON.stringify(data)
+      });
+      const json = await res.json();
+      binId = json.metadata && json.metadata.id;
+      if (binId) {
+        try { localStorage.setItem('finnish_bin_id', binId); } catch(e) {}
+      }
+    }
+  } catch(e) {
+    // Cloud save failed silently — local cache still saved
+  }
+}
+
+async function cloudLoad() {
+  try {
+    // Try to get saved bin ID from localStorage
+    const savedBinId = localStorage.getItem('finnish_bin_id');
+    if (!savedBinId) return null;
+    binId = savedBinId;
+    const res = await fetch(JSONBIN_API + '/' + binId + '/latest', {
+      headers: { 'X-Master-Key': JSONBIN_KEY }
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.record || null;
+  } catch(e) {
+    return null;
+  }
+}
+
+function parseData(data) {
+  if (!data) return false;
+  round = data.round || 1;
+  currentIdx = data.currentIdx || 0;
+  ratings = data.ratings || { easy: 0, medium: 0, hard: 0 };
+  wordRatings = data.wordRatings || {};
+  queue = (data.queueIdxs || []).map(entry => {
+    const [idxStr, dupStr] = entry.split(':');
+    const idx = parseInt(idxStr);
+    const word = ALL_WORDS[idx];
+    return word ? { ...word, origIdx: idx, _dup: parseInt(dupStr) || 0 } : null;
+  }).filter(Boolean);
+  return queue.length > 0;
+}
+
+// Save: write to local cache immediately, then cloud async
+function saveState() {
+  const data = buildSaveData();
+  lsSave(data);
+  cloudSave(data); // fire and forget
+}
+
+// Load: try cloud first (most up to date across devices), fall back to local cache
+async function loadState() {
+  showSyncStatus('Syncing...');
+  const cloudData = await cloudLoad();
+  if (cloudData && parseData(cloudData)) {
+    lsSave(cloudData); // update local cache with cloud data
+    showSyncStatus('Synced ✓');
+    return true;
+  }
+  // Fall back to local cache
+  const localData = lsLoad();
+  if (localData && parseData(localData)) {
+    showSyncStatus('Local cache');
+    return true;
+  }
+  showSyncStatus('');
+  return false;
+}
+
+function clearState() {
+  lsClear();
+  try { localStorage.removeItem('finnish_bin_id'); } catch(e) {}
+  binId = null;
+  // Also clear the cloud bin if we have one
+  if (binId) {
+    fetch(JSONBIN_API + '/' + binId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_KEY },
+      body: JSON.stringify({ cleared: true })
+    }).catch(() => {});
+  }
+}
+
+function showSyncStatus(msg) {
+  let el = document.getElementById('sync-status');
+  if (!el) return;
+  el.textContent = msg;
+  if (msg) {
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3000);
+  }
+}
+
+// Fisher-Yates shuffle
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildRound1Queue() {
+  return shuffle(ALL_WORDS.map((w, i) => ({ ...w, origIdx: i, _dup: 0 })));
+}
+
+function buildRound2PlusQueue() {
+  // Hard words appear twice, medium once, easy once (but could skip easy if desired)
+  const arr = [];
+  ALL_WORDS.forEach((w, i) => {
+    const r = wordRatings[i];
+    if (r === 'hard') {
+      arr.push({ ...w, origIdx: i, _dup: 0 });
+      arr.push({ ...w, origIdx: i, _dup: 1 }); // twice
+    } else if (r === 'medium') {
+      arr.push({ ...w, origIdx: i, _dup: 0 });
+    } else if (r === 'easy') {
+      arr.push({ ...w, origIdx: i, _dup: 0 }); // once
+    } else {
+      // unrated (shouldn't happen after round 1)
+      arr.push({ ...w, origIdx: i, _dup: 0 });
+    }
+  });
+  return shuffle(arr);
+}
+
+function startNextRound() {
+  document.getElementById('round-complete').classList.remove('active');
+  round++;
+  
+  if (round === 1) {
+    queue = buildRound1Queue();
+  } else {
+    queue = buildRound2PlusQueue();
+  }
+  
+  currentIdx = 0;
+  ratings = { easy: 0, medium: 0, hard: 0 };
+  updateStats();
+  saveState();
+  showCard();
+}
+
+function showCard() {
+  if (currentIdx >= queue.length) {
+    showRoundComplete();
+    return;
+  }
+  
+  currentWord = queue[currentIdx];
+  revealed = false;
+  
+  const card = document.getElementById('flashcard');
+  const fi = document.getElementById('finnish-word');
+  const en = document.getElementById('english-word');
+  const hint = document.getElementById('tap-hint');
+  const rating = document.getElementById('rating-section');
+  
+  card.classList.remove('animating');
+  void card.offsetWidth; // reflow
+  card.classList.add('animating');
+  
+  fi.textContent = currentWord.fi;
+  en.textContent = currentWord.en;
+  en.classList.remove('revealed');
+  hint.style.display = '';
+  rating.classList.remove('visible');
+  
+  updateProgress();
+}
+
+function revealCard() {
+  if (revealed) return;
+  revealed = true;
+  
+  document.getElementById('english-word').classList.add('revealed');
+  document.getElementById('tap-hint').style.display = 'none';
+  document.getElementById('rating-section').classList.add('visible');
+}
+
+function rate(difficulty) {
+  if (!revealed) return;
+  
+  // Track rating for this word
+  if (currentWord !== null) {
+    wordRatings[currentWord.origIdx] = difficulty;
+  }
+  
+  ratings[difficulty]++;
+  updateStats(difficulty);
+  
+  currentIdx++;
+  saveState();
+  showCard();
+}
+
+function updateProgress() {
+  const total = queue.length;
+  const done = currentIdx;
+  const pct = total > 0 ? (done / total) * 100 : 0;
+  
+  document.getElementById('progress-text').textContent = `${done} / ${total}`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('round-badge').textContent = `Round ${round}`;
+}
+
+function updateStats(bumped) {
+  document.getElementById('easy-count').textContent = `${ratings.easy} easy`;
+  document.getElementById('medium-count').textContent = `${ratings.medium} medium`;
+  document.getElementById('hard-count').textContent = `${ratings.hard} hard`;
+
+  document.getElementById('pill-easy-num').textContent = ratings.easy;
+  document.getElementById('pill-medium-num').textContent = ratings.medium;
+  document.getElementById('pill-hard-num').textContent = ratings.hard;
+
+  if (bumped) {
+    const pill = document.getElementById('pill-' + bumped);
+    pill.classList.remove('bumped');
+    void pill.offsetWidth;
+    pill.classList.add('bumped');
+    setTimeout(() => pill.classList.remove('bumped'), 300);
+  }
+}
+
+function showRoundComplete() {
+  const rc = document.getElementById('round-complete');
+  
+  document.getElementById('rc-easy').textContent = ratings.easy;
+  document.getElementById('rc-medium').textContent = ratings.medium;
+  document.getElementById('rc-hard').textContent = ratings.hard;
+  
+  const total = ratings.easy + ratings.medium + ratings.hard;
+  
+  if (round === 1) {
+    document.getElementById('rc-title').textContent = 'Round 1 Complete!'
+    const hardCount = Object.values(wordRatings).filter(r => r === 'hard').length;
+    document.getElementById('rc-desc').textContent = 
+      `You went through all ${total.toLocaleString()} words. Next round: hard words appear twice, giving you extra practice where you need it.`;
+    document.getElementById('continue-btn').textContent = 'Start Round 2 →';
+  } else {
+    document.getElementById('rc-title').textContent = `Round ${round} Complete!`;
+    const hardCount = Object.values(wordRatings).filter(r => r === 'hard').length;
+    document.getElementById('rc-desc').textContent =
+      `Great work! You still have ${hardCount.toLocaleString()} hard word${hardCount !== 1 ? 's' : ''} to master. Keep going!`;
+    document.getElementById('continue-btn').textContent = `Start Round ${round + 1} →`;
+  }
+  
+  rc.classList.add('active');
+}
+
+// Event listeners
+document.getElementById('flashcard').addEventListener('click', revealCard);
+document.getElementById('flashcard').addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    revealCard();
+  }
+});
+
+// Any key to reveal (desktop)
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('.rating-buttons') || e.target.closest('.continue-btn')) return;
+  if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    revealCard();
+  }
+  // Keyboard shortcuts for rating
+  if (revealed) {
+    if (e.key === '1') rate('easy');
+    if (e.key === '2') rate('medium');
+    if (e.key === '3') rate('hard');
+  }
+});
+
+// Reset helpers
+function confirmReset() {
+  document.getElementById('confirm-overlay').classList.add('active');
+}
+
+function cancelReset() {
+  document.getElementById('confirm-overlay').classList.remove('active');
+}
+
+function doReset() {
+  // Clear cloud bin by saving empty state, then wipe local
+  const emptyData = { round: 1, currentIdx: 0, ratings: { easy:0,medium:0,hard:0 }, wordRatings: {}, queueIdxs: [] };
+  cloudSave(emptyData);
+  lsClear();
+  try { localStorage.removeItem('finnish_bin_id'); } catch(e) {}
+  binId = null;
+  document.getElementById('confirm-overlay').classList.remove('active');
+  document.getElementById('round-complete').classList.remove('active');
+  round = 1;
+  queue = buildRound1Queue();
+  currentIdx = 0;
+  ratings = { easy: 0, medium: 0, hard: 0 };
+  wordRatings = {};
+  updateStats();
+  showCard();
+}
+
+// Init
+(async () => {
+  const loaded = await loadState();
+  if (!loaded) {
+    round = 1;
+    queue = buildRound1Queue();
+    currentIdx = 0;
+  }
+  updateStats();
+  showCard();
+})();
+</script>
+</body>
+</html>
